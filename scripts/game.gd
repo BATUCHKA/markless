@@ -5,7 +5,14 @@ extends Node
 const CHAPTERS: Array[String] = [
 	"story:prologue",
 	"res://scenes/trial_pit.tscn",
-	"res://scenes/to_be_continued.tscn",
+	"story:camp1",
+	"res://scenes/trial_maze.tscn",
+	"story:camp2",
+	"res://scenes/trial_ring.tscn",
+	"res://scenes/finale.tscn",
+	"story:finale_truth",
+	"story:epilogue",
+	"res://scenes/credits.tscn",
 ]
 
 var index := 0

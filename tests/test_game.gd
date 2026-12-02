@@ -16,8 +16,10 @@ func _initialize() -> void:
 	TestUtil.check(game.current_scene_path() == "res://scenes/trial_pit.tscn", "chapter 1 is the Pit")
 	game.restart()
 	TestUtil.check(game.index == 1, "restart() stays on the same chapter")
-	game.next()
-	game.next()
+	for i in game.CHAPTERS.size() + 3:
+		game.next()
 	TestUtil.check(game.index == game.CHAPTERS.size() - 1, "next() never runs past the last chapter")
+	TestUtil.check(game.CHAPTERS.has("res://scenes/trial_maze.tscn") and game.CHAPTERS.has("res://scenes/trial_ring.tscn"), "all three trials are in the game")
+	TestUtil.check(game.CHAPTERS[-1] == "res://scenes/credits.tscn", "the game ends with the credits")
 	game.free()
 	quit(TestUtil.fails)

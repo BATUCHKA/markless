@@ -26,6 +26,7 @@ var wave := 0
 var hounds: Array = []
 
 func _ready() -> void:
+	Sfx.music("tension")
 	build_arena(MAP)
 
 	for cell in arena.cells.get("G", []):

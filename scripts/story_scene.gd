@@ -12,6 +12,10 @@ const ROOM := [
 	"#..................#",
 	"####################",
 ]
+const MUSIC := {
+	"prologue": "sad", "camp1": "dungeon", "camp2": "sad",
+	"finale_truth": "ascension", "epilogue": "credits",
+}
 ## Light colour per scene: warm candles indoors, cold blue at night, gold for the emperor.
 const LIGHT := {
 	"prologue": Color(0.85, 0.75, 0.7),
@@ -29,6 +33,7 @@ func _ready() -> void:
 	$Room.add_child(arena)
 	arena.build(PackedStringArray(ROOM))
 	$Light.color = LIGHT.get(Game.story_key, Color.WHITE)
+	Sfx.music(MUSIC.get(Game.story_key, "dungeon"))
 	var lines: Array = Story.SCENES[Game.story_key]
 	_place_actors(lines)
 	box.speaker_changed.connect(_on_speaker)
