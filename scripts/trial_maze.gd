@@ -52,7 +52,7 @@ func _physics_process(_delta: float) -> void:
 		for gate in get_tree().get_nodes_in_group("gates"):
 			gate.set_closed(true)
 		Sfx.play("gate")
-		hud.set_objective("Хаалга хаагдлаа! Тойрч гар!")
+		hud.set_objective("Хаалга хаагдав! Тойрч гар!")
 		_say("maze_sabotage")
 	elif c == "E":
 		hud.set_objective("Сорилт дууслаа!")

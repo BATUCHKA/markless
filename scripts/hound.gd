@@ -63,6 +63,7 @@ func fall() -> void:
 	trapped = true
 	velocity = Vector2.ZERO
 	$Shape.set_deferred("disabled", true)
+	Sfx.play("trap")
 	var tween := create_tween()
 	tween.tween_property(sprite, "scale", Vector2(0.4, 0.4), 0.3)
 	tween.parallel().tween_property(sprite, "modulate", Color(0.6, 0.3, 0.3, 0.7), 0.3)
@@ -75,6 +76,7 @@ func cage() -> void:
 	trapped = true
 	velocity = Vector2.ZERO
 	sprite.modulate = Color(0.7, 0.7, 0.7)
+	Sfx.play("trap")
 	got_trapped.emit()
 
 var anim_time := 0.0

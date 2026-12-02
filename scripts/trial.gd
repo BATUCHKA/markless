@@ -49,8 +49,10 @@ func _say(key: String, then: Callable = Callable()) -> void:
 			then.call()
 		return
 	world.process_mode = Node.PROCESS_MODE_DISABLED
+	hud.visible = false
 	dialogue.play(Story.BARKS[key])
 	await dialogue.finished
+	hud.visible = true
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	if then.is_valid():
 		then.call()

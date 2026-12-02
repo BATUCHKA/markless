@@ -75,6 +75,8 @@ func _clear_line(a: Vector2, b: Vector2) -> bool:
 func choose_target():
 	var player = get_tree().get_first_node_in_group("player")
 	if player and can_see(player.global_position):
+		if last_seen == null:
+			Sfx.play("alert")   # "!" — he just spotted her
 		last_seen = player.global_position
 		chase_left = GIVE_UP_TIME
 		return last_seen
@@ -123,6 +125,7 @@ func fall() -> void:
 	velocity = Vector2.ZERO
 	cone.visible = false
 	$Shape.set_deferred("disabled", true)
+	Sfx.play("trap")
 	var tween := create_tween()
 	tween.tween_property(sprite, "scale", Vector2(0.3, 0.3), 0.35)
 	tween.parallel().tween_property(sprite, "modulate", Color(0.3, 0.2, 0.2, 0.0), 0.35)

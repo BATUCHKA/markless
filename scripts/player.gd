@@ -58,6 +58,7 @@ func dash(dir: Vector2) -> void:
 		return
 	dash_dir = dir.normalized()
 	dash_left = DASH_TIME
+	Sfx.play("dash")
 	dash_cooldown_left = DASH_COOLDOWN
 	invulnerable_time = maxf(invulnerable_time, DASH_TIME)
 
@@ -72,6 +73,7 @@ func throw_at(target: Vector2) -> bool:
 	var stone = STONE_SCENE.instantiate()
 	get_parent().add_child(stone)
 	stone.launch(global_position, global_position + offset)
+	Sfx.play("throw")
 	changed.emit()
 	return true
 
@@ -80,6 +82,7 @@ func hurt(amount: int) -> void:
 		return
 	hp = maxi(hp - amount, 0)
 	invulnerable_time = HURT_INVULNERABLE
+	Sfx.play("hurt")
 	changed.emit()
 	if hp == 0:
 		died.emit()
@@ -87,6 +90,7 @@ func hurt(amount: int) -> void:
 func _check_rubble() -> void:
 	if arena and arena.char_at(global_position) == "R" and stones < MAX_STONES:
 		stones = MAX_STONES
+		Sfx.play("lever")
 		changed.emit()
 
 ## Uses the closest lever (or anything in group "interactable") within 20 px.

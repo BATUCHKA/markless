@@ -13,7 +13,7 @@ const MAP := [
 	"#..................#",
 	"#..................#",
 	"#..................#",
-	"#.......c..c.......#",
+	"#..................#",
 	"####################",
 ]
 const FILL_TIME := 2.5        # seconds of holding E to fill the bar
@@ -42,7 +42,7 @@ func _ready() -> void:
 	arena.build(PackedStringArray(MAP))
 	nara_sprite.texture = load("res://assets/dungeon/nara_free.png")
 	nara_sprite.hframes = 8
-	nara_sprite.position = Vector2(160, 110)
+	nara_sprite.position = Vector2(160, 92)
 	world.add_child(nara_sprite)
 	cassian_sprite.texture = load("res://assets/dungeon/cassian.png")
 	cassian_sprite.hframes = 8
@@ -66,6 +66,7 @@ func _start_storm() -> void:
 		f.texture = FIRE_TEX
 		f.hframes = 3
 		f.z_index = 5
+		f.scale = Vector2(2, 2)
 		world.add_child(f)
 		flames.append(f)
 	$UI/Prompt.visible = true

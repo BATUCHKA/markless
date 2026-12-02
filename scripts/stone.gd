@@ -21,4 +21,5 @@ func _physics_process(delta: float) -> void:
 	$Dot.position.y = -sin(t * PI) * 10.0  # little arc in the air
 	if t >= 1.0:
 		Lure.make(get_tree(), global_position, NOISE_RADIUS)
+		Sfx.play("land")
 		queue_free()

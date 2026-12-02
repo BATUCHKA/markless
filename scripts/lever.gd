@@ -17,6 +17,7 @@ func _ready() -> void:
 
 func interact() -> void:
 	pulled = not pulled
+	Sfx.play("lever")
 	for gate in get_tree().get_nodes_in_group("gates"):
 		gate.set_closed(pulled)
 	_update_sprite()
