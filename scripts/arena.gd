@@ -8,20 +8,11 @@ extends Node2D
 
 const TILE := 16
 
-const FLOOR_TEX := preload("res://assets/tiles/TilesetFloor.png")
-const WALL_TEX := preload("res://assets/tiles/TilesetDesert.png")
-const DUNGEON_TEX := preload("res://assets/tiles/TilesetDungeon.png")
-const ROCK_TEX := preload("res://assets/ui/Rock.png")   # rubble pile: grey rocks, easy to spot
-
-# Where each tile picture sits inside its tileset image (in tiles, not pixels).
-const SAND := Vector2i(1, 1)                  # plain sand
-const SAND_DETAILS := [Vector2i(0, 4)]       # scratch marks
-const PEN := Vector2i(12, 2)
-const WALL := Vector2i(15, 8)                 # sandstone block (TilesetDesert)
-const WALL_FACE := Vector2i(15, 6)            # sandstone with shadow, faces the floor
-const WALL_TINT := Color(0.82, 0.7, 0.6)      # darker than the sand so walls stand out
-const CROWD := ["Noble", "Woman", "OldMan3", "Sultan2", "RedGladiator", "FighterRed"]  # all 4x7 sheets
-const SPIKES := Vector2i(4, 1)
+## Art: 0x72 DungeonTileset II (CC0), one PNG per tile in res://assets/dungeon/.
+const DIR := "res://assets/dungeon/%s.png"
+const FLOORS := ["floor_1", "floor_1", "floor_1", "floor_1", "floor_2", "floor_3", "floor_4", "floor_1", "floor_5", "floor_6", "floor_1", "floor_7", "floor_8"]
+const BANNERS := ["wall_banner_red", "wall_banner_blue", "wall_banner_green", "wall_banner_yellow"]  # the noble houses
+const DARK := Color(0.13, 0.08, 0.1)   # inside of thick walls
 
 var rows: PackedStringArray
 var cells := {}            # char -> Array of Vector2i grid positions
@@ -43,66 +34,63 @@ func build(map: PackedStringArray) -> void:
 func _build_cell(c: String, cell: Vector2i) -> void:
 	match c:
 		"#":
-			var face := cell.y + 1 < rows.size() and rows[cell.y + 1][cell.x] != "#"
-			_add_tile(WALL_TEX, WALL_FACE if face else WALL, cell).modulate = WALL_TINT
-			if face:
-				_add_wall_shadow(cell + Vector2i(0, 1))
-			if cell.y == 0 and cell.x % 2 == 1:
-				_add_spectator(cell)
+			_build_wall(cell)
 			_add_wall_body(cell)
 		"S":
-			_add_tile(DUNGEON_TEX, SPIKES, cell)
+			_add_img("floor_spikes_anim_f3", cell)
 		"p":
-			_add_tile(FLOOR_TEX, PEN, cell)
+			_add_img("floor_1", cell).modulate = Color(0.7, 0.62, 0.6)   # darker pen floor
 		"R":
-			_add_tile(FLOOR_TEX, SAND, cell)
-			var rock := _add_tile(ROCK_TEX, Vector2i.ZERO, cell)
+			_add_img(_floor_for(cell), cell)
+			var rock := Sprite2D.new()   # grey stone pile: easy to spot
+			rock.texture = preload("res://assets/ui/Rock.png")
+			rock.position = cell_center(cell)
 			rock.z_index = -9
+			add_child(rock)
 		_:
-			_add_tile(FLOOR_TEX, _sand_for(cell), cell)  # floor under everything else
+			_add_img(_floor_for(cell), cell)  # floor under everything else
 
-## Mostly plain sand, with a scratch or pebble on some cells so the floor isn't flat.
-## Chosen from the cell position (not random) so the arena looks the same every time.
-func _sand_for(cell: Vector2i) -> Vector2i:
-	var n := (cell.x * 7 + cell.y * 13) % 9
-	if n < SAND_DETAILS.size():
-		return SAND_DETAILS[n]
-	return SAND
+## A wall that faces the floor shows bricks; a wall with only walls below is dark (we see its top).
+func _build_wall(cell: Vector2i) -> void:
+	var face := not _is_wall(cell + Vector2i(0, 1))
+	if face:
+		var name := "wall_mid"
+		if cell.y == 0 and cell.x % 5 == 2:
+			name = BANNERS[(cell.x / 5) % BANNERS.size()]
+		_add_img(name, cell)
+	else:
+		var r := ColorRect.new()
+		r.color = DARK
+		r.position = Vector2(cell * TILE)
+		r.size = Vector2(TILE, TILE)
+		r.z_index = -10
+		add_child(r)
+		if not _is_wall(cell + Vector2i(1, 0)):
+			_add_img("wall_outer_mid_left", cell).z_index = -8
+		if not _is_wall(cell + Vector2i(-1, 0)):
+			_add_img("wall_outer_mid_right", cell).z_index = -8
+	# light stone rim on top of the wall
+	if face or not _is_wall(cell + Vector2i(0, -1)):
+		_add_img("wall_top_mid", cell, Vector2(0, -TILE)).z_index = -8
 
-## A spectator standing on the top wall, gently bobbing.
-func _add_spectator(cell: Vector2i) -> void:
-	var who: String = CROWD[(cell.x / 2) % CROWD.size()]
+func _is_wall(cell: Vector2i) -> bool:
+	if cell.y < 0 or cell.y >= rows.size() or cell.x < 0 or cell.x >= rows[cell.y].length():
+		return true
+	return rows[cell.y][cell.x] == "#"
+
+## Mostly plain stone, some cracked tiles. Chosen from the cell position (not random)
+## so the arena looks the same every time.
+func _floor_for(cell: Vector2i) -> String:
+	var n := (cell.x * 73856093) ^ (cell.y * 19349663)   # mixes x and y so no pattern shows
+	return FLOORS[absi(n) % FLOORS.size()]
+
+func _add_img(name: String, cell: Vector2i, offset := Vector2.ZERO) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = load("res://assets/chars/%s/SpriteSheet.png" % who)
-	s.hframes = 4
-	s.vframes = 7
-	s.frame = 0    # facing down, toward the pit
-	s.position = cell_center(cell) + Vector2(0, -3)
-	s.z_index = -5
-	add_child(s)
-	var t := s.create_tween().set_loops()
-	t.tween_property(s, "position:y", s.position.y - 2, 0.4 + 0.1 * (cell.x % 3))
-	t.tween_property(s, "position:y", s.position.y, 0.4 + 0.1 * (cell.x % 3))
-
-func _add_tile(tex: Texture2D, atlas: Vector2i, cell: Vector2i) -> Sprite2D:
-	var s := Sprite2D.new()
-	s.texture = tex
-	s.region_enabled = true
-	s.region_rect = Rect2(atlas * TILE, Vector2(TILE, TILE))
-	s.position = cell_center(cell)
+	s.texture = load(DIR % name)
+	s.position = cell_center(cell) + offset
 	s.z_index = -10
 	add_child(s)
 	return s
-
-## A soft dark strip at the top of the floor cell under a wall, like the wall's shadow.
-func _add_wall_shadow(cell: Vector2i) -> void:
-	var r := ColorRect.new()
-	r.color = Color(0.25, 0.1, 0.05, 0.25)
-	r.position = Vector2(cell * TILE)
-	r.size = Vector2(TILE, 5)
-	r.z_index = -9
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(r)
 
 func _add_wall_body(cell: Vector2i) -> void:
 	var body := StaticBody2D.new()

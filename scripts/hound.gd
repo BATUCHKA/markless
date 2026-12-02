@@ -26,13 +26,11 @@ func hear(pos: Vector2) -> void:
 ## Returns a Vector2 (the spot to run to), or null to stand still.
 func choose_target():
 	var player = get_tree().get_first_node_in_group("player")
-	# TODO(Nara's teammate — you!): decide where the hound goes.
-	#  - player is the Nara node (may be null). player.global_position is where she is.
-	#  - SIGHT is how far the hound can see. noise_target is the last noise (or null).
-	#  Rules the tests expect:
-	#   1. If the player is within SIGHT -> return the player's position.
-	#   2. Otherwise, if a noise was heard -> return noise_target.
-	#   3. Otherwise -> return null (stand still).
+	# Seeing Nara beats any noise: a hound always prefers real prey.
+	if player and global_position.distance_to(player.global_position) <= SIGHT:
+		return player.global_position
+	if noise_target != null:
+		return noise_target
 	return null
 
 func _physics_process(delta: float) -> void:
@@ -81,7 +79,7 @@ func cage() -> void:
 
 var anim_time := 0.0
 func _animate(delta: float) -> void:
+	anim_time += delta * 8.0
 	if velocity != Vector2.ZERO:
-		anim_time += delta * 8.0
-		sprite.flip_h = velocity.x > 0.0
-	sprite.frame = int(anim_time) % 2
+		sprite.flip_h = velocity.x < 0.0
+	sprite.frame = (4 if velocity.length() > 1.0 else 0) + int(anim_time) % 4

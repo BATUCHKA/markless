@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Bottom bar: hearts for HP, a rock icon with the stone count, and the current objective.
 
-const HEART := preload("res://assets/ui/IconHeart.png")
+const HEART := preload("res://assets/dungeon/ui_heart_full.png")
 
 var player
 

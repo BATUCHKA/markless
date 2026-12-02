@@ -3,7 +3,8 @@ extends Node2D
 
 signal toggled(closed: bool)
 
-const DUNGEON_TEX := preload("res://assets/tiles/TilesetDungeon.png")
+const LEVER_OFF := preload("res://assets/dungeon/lever_left.png")
+const LEVER_ON := preload("res://assets/dungeon/lever_right.png")
 
 var pulled := false
 
@@ -11,8 +12,6 @@ func _ready() -> void:
 	add_to_group("interactable")
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
-	sprite.texture = DUNGEON_TEX
-	sprite.region_enabled = true
 	add_child(sprite)
 	_update_sprite()
 
@@ -28,5 +27,4 @@ func reset() -> void:
 		interact()
 
 func _update_sprite() -> void:
-	# red switch = gates closed, blue switch = gates open
-	$Sprite.region_rect = Rect2(48 if pulled else 64, 48, 16, 16)
+	$Sprite.texture = LEVER_ON if pulled else LEVER_OFF

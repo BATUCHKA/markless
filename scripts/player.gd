@@ -101,15 +101,9 @@ func _interact() -> void:
 	if best:
 		best.interact()
 
-## Sprite sheet: 4 columns = facing (down, up, left, right), rows 0-3 = walk frames.
+## Sprite strip: frames 0-3 = idle, 4-7 = run. Faces right; flipped when facing left.
 func _animate(delta: float, moving: bool) -> void:
-	var col := 0
-	if absf(facing.x) > absf(facing.y):
-		col = 2 if facing.x < 0 else 3
-	else:
-		col = 1 if facing.y < 0 else 0
-	if moving:
-		anim_time += delta * 8.0
-	else:
-		anim_time = 0.0
-	sprite.frame = (int(anim_time) % 4) * 4 + col
+	if facing.x != 0.0:
+		sprite.flip_h = facing.x < 0
+	anim_time += delta * (10.0 if moving else 6.0)
+	sprite.frame = (4 if moving else 0) + int(anim_time) % 4

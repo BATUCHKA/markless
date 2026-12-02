@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/hound.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/chars/Hyena/SpriteSheet.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/dungeon/imp.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/chars/Shadow.png" id="3"]
 
 [sub_resource type="CircleShape2D" id="1"]
@@ -18,7 +18,7 @@ texture = ExtResource("3")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture = ExtResource("2")
-hframes = 2
+hframes = 8
 
 [node name="Shape" type="CollisionShape2D" parent="."]
 shape = SubResource("1")
