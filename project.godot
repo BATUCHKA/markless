@@ -6,6 +6,10 @@ config/name="Markless"
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.7")
 
+[autoload]
+
+Game="*res://scripts/game.gd"
+
 [display]
 
 window/size/viewport_width=320

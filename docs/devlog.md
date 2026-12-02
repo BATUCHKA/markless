@@ -8,3 +8,7 @@
 ## 2026-12-03 — Task 1: project setup
 - Built: Godot 4.7 project (320×180 pixel viewport, scaled ×4), input actions, asset import script, test runner.
 - Problem: the pack's pixel font has no Mongolian letters (Ө, Ү) → decided to make the game English.
+
+## 2026-12-03 — Task 2: game flow
+- Built: `Game` autoload with the chapter list (prologue → Pit → to be continued), next/restart.
+- Problem: a test hung forever when a script failed to load (quit() never ran) → added `tests/run.sh` with `--quit-after` and FAIL/ERROR detection.
