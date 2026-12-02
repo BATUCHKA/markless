@@ -17,3 +17,7 @@
 - Built: dialogue box (portrait, name, typewriter text), all story text in `story.gd`, story scene that plays the prologue then continues.
 - Problem: the asset pack's font rendered with 1-pixel spaces and an `i` that looked like `:` → switched to Press Start 2P (OFL pixel font).
 - Problem: first press of Space skipped lines unseen → now first press finishes the text, second press goes on (tested).
+
+## 2026-12-03 — Task 4: Nara, stones, arena builder
+- Built: levels are drawn from ASCII maps (`arena.gd`), Nara walks/dashes/throws stones, stones make a "lure" noise, rubble refills stones, HUD.
+- Problem: naming my class `Noise` broke the stone script — Godot already has a built-in class called Noise → renamed to `Lure`.
