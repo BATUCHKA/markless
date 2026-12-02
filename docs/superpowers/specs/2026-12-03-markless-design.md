@@ -179,3 +179,9 @@ Priority if time runs short: finale + prologue + Trial 3 > Trial 1 > Trial 2 pol
   slams shut, forcing a longer route past more hunters.
 - **Difficulty:** forgiving — a first-time player should clear each trial within 2–3
   attempts. The teacher must be able to see the ending.
+
+## 10. Scope change (2026-12-03)
+
+The teacher grades the **process**, not a finished game. Build scope is **Stage 1 only**:
+title → prologue → Trial 1 (The Pit) → "To be continued". Trials 2–3, finale and credits
+remain in this design as the documented next steps.
