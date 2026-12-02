@@ -1,7 +1,7 @@
 extends StaticBody2D
 ## Iron gate of the pen. Closed = solid block, open = nothing there.
 
-const DUNGEON_TEX := preload("res://assets/tiles/TilesetDungeon.png")
+const WALL_TEX := preload("res://assets/dungeon/wall_mid.png")   # closed gate = brick wall
 
 var closed := false
 
@@ -15,9 +15,8 @@ func _ready() -> void:
 	add_child(shape)
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
-	sprite.texture = DUNGEON_TEX
-	sprite.region_enabled = true
-	sprite.region_rect = Rect2(0, 48, 16, 16)
+	sprite.texture = WALL_TEX
+	sprite.modulate = Color(1, 0.8, 0.75)
 	add_child(sprite)
 	set_closed(false)
 

@@ -1,38 +1,108 @@
 class_name Story
-## All story text lives here, so writing and code stay separate.
+## All story text lives here (Mongolian), so writing and code stay separate.
 ## Each line: {"who": speaker (see Cast), "text": what they say}.
+
+const MAX_LINE := 84   # letters that fit in the dialogue box
 
 const SCENES := {
 	"prologue": [
-		{"who": "", "text": "The Sahrim Empire. Here, nobles are born with an ember mark: fire, sand or wind."},
-		{"who": "", "text": "Those born without a mark serve. Forever."},
-		{"who": "", "text": "House Veyl, the night before the Ascension Trial."},
-		{"who": "Seren", "text": "Darius is dead. A fall from the stable roof. Tomorrow he was to fight for our seat."},
-		{"who": "Seren", "text": "If no Veyl enters the Trial, the house is stripped. And every servant in it is sold."},
-		{"who": "Seren", "text": "You. Nara. You are his height. Fighters wear their house mask. No one will see your face."},
-		{"who": "Nara", "text": "My lady... I have no mark. They will burn me alive in that arena."},
-		{"who": "Seren", "text": "Then do not get burned. Win, girl. Or we all go to the slave market together."},
-		{"who": "", "text": "Later, in the servants' quarters."},
-		{"who": "Ibra", "text": "So. She gave you the mask. Sit, child. Let an old blind man tell you a tale."},
-		{"who": "Ibra", "text": "Long ago, each age had an Empty Vessel. No single mark would stay on them..."},
-		{"who": "Ibra", "text": "...because they could hold every element at once."},
-		{"who": "Nara", "text": "And where is this Vessel now?"},
-		{"who": "Ibra", "text": "Gone, for centuries. It is just a tale. But you have something they don't: you have never had help. Use your head."},
+		{"who": "", "text": "Сахрим эзэнт гүрэн. Язгууртнууд галын тамгатай төрдөг: гал, элс, салхи."},
+		{"who": "", "text": "Тамгагүй төрсөн хүн насан туршдаа зарц байна."},
+		{"who": "", "text": "Вейлийн ордон. Өргөмжлөлийн сорилтын өмнөх шөнө."},
+		{"who": "Сэрэн", "text": "Дариус нас барлаа. Жүчээний дээврээс унасан. Маргааш сорилтод орох байсан."},
+		{"who": "Сэрэн", "text": "Вейлээс хэн ч орохгүй бол ордныг хураана. Бүх зарцыг худалдана."},
+		{"who": "Сэрэн", "text": "Чи, Нара. Түүнтэй ижил өндөр. Дуулгатай бол нүүрийг чинь хэн ч харахгүй."},
+		{"who": "Нара", "text": "Хатагтай... Надад тамга байхгүй. Тэнд намайг амьдаар нь шатаана."},
+		{"who": "Сэрэн", "text": "Тэгвэл бүү шат. Ял, охин минь. Эс бөгөөс бүгдээрээ боолын захад очно."},
+		{"who": "", "text": "Хожим нь, зарц нарын өрөөнд."},
+		{"who": "Ибра", "text": "Дуулгаа өгсөн байна. Суу, хүүхэд минь. Сохор өвгөн чамд домог ярья."},
+		{"who": "Ибра", "text": "Эрт цагт эрин бүрт Хоосон Сав төрдөг байжээ. Ганц ч тамга түүнд тогтдоггүй..."},
+		{"who": "Ибра", "text": "...учир нь тэр бүх махбодыг зэрэг тээж чаддаг байв."},
+		{"who": "Нара", "text": "Тэр Хоосон Сав одоо хаана байгаа юм бэ?"},
+		{"who": "Ибра", "text": "Олон зуун жил алга. Зүгээр л домог. Гэхдээ чамд толгой бий. Ашигла."},
+	],
+	"camp1": [
+		{"who": "", "text": "Сорилтын дараах шөнө. Зарц нарын хуаранд."},
+		{"who": "Ибра", "text": "Би харж чадахгүй ч сонссон. Чи тэднийг ялаагүй. Чи тэднийг хуурсан."},
+		{"who": "Нара", "text": "Өөр юу ч хийж чадахгүй байсан юм."},
+		{"who": "Ибра", "text": "Тийм учраас амьд үлдсэн. Хүчтэн хүчээ ашигладаг. Ухаантан бусдын хүчийг."},
+		{"who": "Кассиан", "text": "Вейл! Дуулгаа ч тайлдаггүй юм уу? Тэр дор юу нуугаад байгаа юм бэ?"},
+		{"who": "Нара", "text": "(Тэр сэжиглэж байна...)"},
+	],
+	"camp2": [
+		{"who": "", "text": "Финалын өмнөх шөнө."},
+		{"who": "Нара", "text": "Ибра... Би чадахгүй нь. Кассиан бол гал. Би юу ч биш."},
+		{"who": "Ибра", "text": "Тэд хүчтэй, учир нь хүч өгөгдсөн. Чи хүчтэй, учир нь чамд хэзээ ч байгаагүй."},
+		{"who": "Ибра", "text": "Түүний галыг өөрт нь буцаа. Тэр өөрөө чамд туслах болно."},
+		{"who": "Нара", "text": "...За. Би орно."},
+	],
+	"finale_reveal": [
+		{"who": "", "text": "Дэлбэрэлт Нарагийн дуулгыг хагалав."},
+		{"who": "Хөтлөгч", "text": "Энэ... Дариус биш! Тамгагүй ЗАРЦ байна!"},
+		{"who": "Кассиан", "text": "Зарц?! Чи биднийг гутаалаа! Би чамайг энд үнс болгоно!"},
+		{"who": "", "text": "Кассиан бүх галаа нэг дор тавив."},
+	],
+	"finale_truth": [
+		{"who": "", "text": "Гал Нараг шатаасангүй. Тэр галыг өөртөө татаж, тэнгэр өөд эргүүлэв."},
+		{"who": "Хөтлөгч", "text": "Тэр... галыг барьж авлаа?!"},
+		{"who": "Озан хаан", "text": "Хангалттай."},
+		{"who": "Озан хаан", "text": "Хоосон Сав. Домог үнэн байжээ."},
+		{"who": "Озан хаан", "text": "Тамга төрдөггүй. Өвөг дээдэс маань галын чулууг хулгайлж, хүүхдүүдийг тамгалсан."},
+		{"who": "Озан хаан", "text": "Намайг тамгалаагүй. Би ч тамгагүй. Энэ өдрийг олон жил хүлээлээ."},
+		{"who": "Озан хаан", "text": "Нара. Чи зөвлөлд суух эрхтэй."},
+		{"who": "Нара?", "text": "Нэг нөхцөлтэй. Сорилтыг бүх хүнд нээ. Тамгатай ч, тамгагүй ч."},
+	],
+	"epilogue": [
+		{"who": "", "text": "Галын чулуунуудыг махбодын сүмд буцааж өгөв."},
+		{"who": "", "text": "Түүнээс хойш сорилтод хэн ч оролцож болдог болжээ."},
+		{"who": "", "text": "Хүмүүс түүнийг Тамгагүй Нара гэж дууддаг. Харин тэр өөрийгөө зүгээр л Нара гэнэ."},
 	],
 }
 
 const BARKS := {
+	"died": [
+		{"who": "Хөтлөгч", "text": "Вейл унав! ...Үгүй ээ, дахин босож байна! Сорилт дахин эхэлнэ!"},
+	],
 	"pit_start": [
-		{"who": "Announcer", "text": "Trial One: THE PIT! Survive the sand hounds of the Emperor!"},
-		{"who": "Announcer", "text": "And from House Veyl... Darius? He looks smaller than I remember."},
-		{"who": "Cassian", "text": "Veyl's weak heir won't last a minute. Watch him run."},
-		{"who": "Nara", "text": "(I can't fight them. But hounds chase noise. Stones, spikes... the gate lever.)"},
+		{"who": "Хөтлөгч", "text": "Нэгдүгээр сорилт: НҮХ! Хааны чөтгөрүүдээс амьд гар!"},
+		{"who": "Хөтлөгч", "text": "Вейлийн ордноос... Дариус уу? Санаснаас жижигхэн юм аа."},
+		{"who": "Кассиан", "text": "Вейлийн сул хүү нэг минут ч тэсэхгүй. Хараарай, гүйх нь."},
+		{"who": "Нара", "text": "(Тулалдаж чадахгүй. Гэхдээ тэд чимээ дагадаг. Чулуу, өргөс, хөшүүрэг...)"},
+		{"who": "", "text": "WASD: алхах. SPACE: зугтах. Хулгана: чулуу шидэх. E: хөшүүрэг татах."},
+		{"who": "", "text": "Чөтгөрийг өргөс рүү уруу тат. Эсвэл торонд оруулаад хөшүүргийг тат."},
 	],
 	"pit_wave": [
-		{"who": "Announcer", "text": "More hounds! Release the next pack!"},
+		{"who": "Хөтлөгч", "text": "Дахиад чөтгөрүүд! Дараагийн сүргийг тавь!"},
 	],
 	"pit_win": [
-		{"who": "Announcer", "text": "Every hound trapped... without a single spark of magic?!"},
-		{"who": "Cassian", "text": "Luck. Nothing more. Enjoy it while it lasts, Veyl."},
+		{"who": "Хөтлөгч", "text": "Бүх чөтгөр баригдлаа... ганц ч оч гаргалгүй?!"},
+		{"who": "Кассиан", "text": "Аз л даа. Одоохондоо баярла, Вейл."},
+	],
+	"maze_start": [
+		{"who": "Хөтлөгч", "text": "Хоёрдугаар сорилт: ХАРАНХУЙ ТӨӨРДӨГ! Анчдад бүү баригд!"},
+		{"who": "Нара", "text": "(Тэдний харцнаас зайл. Чулуугаар анхаарлыг нь сатаар. Нүхэнд унага.)"},
+		{"who": "", "text": "Шатаар гарвал ялна. Улаан гэрэл бол анчны харц."},
+	],
+	"maze_sabotage": [
+		{"who": "Кассиан", "text": "Энэ замаар явах гэж үү, Вейл? Хаалга хаагдлаа шүү!"},
+		{"who": "Нара", "text": "(Кассиан! Одоо урт замаар тойрох хэрэгтэй...)"},
+	],
+	"maze_win": [
+		{"who": "Хөтлөгч", "text": "Вейл гарлаа! Анчид юу ч ойлгосонгүй!"},
+		{"who": "Кассиан", "text": "Чи ямар нэг юм нууж байна. Финалд би түүнийг шатааж үзнэ."},
+	],
+	"ring_start": [
+		{"who": "Хөтлөгч", "text": "ФИНАЛ! Галын ордны Кассиан эсрэг Вейлийн... Дариус!"},
+		{"who": "Кассиан", "text": "Нүүрээ нуусан хулчгар! Шатаж үз!"},
+		{"who": "Нара", "text": "(Галт лонхнууд! E-ээр өшиглөөд түүн рүү өнхрүүлье. Гал нь өөрийг нь цохино.)"},
+	],
+	"ring_phase2": [
+		{"who": "Кассиан", "text": "Миний гал сулрахгүй!"},
+	],
+	"ring_phase3": [
+		{"who": "Кассиан", "text": "Болсон! Чамайг үнс болгоно!"},
+	],
+	"ring_win": [
+		{"who": "Кассиан", "text": "Яаж... Тамгагүй хүн намайг..."},
 	],
 }

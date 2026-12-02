@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Press "advance" once to show the whole line, again to go to the next one.
 
 signal finished
+signal speaker_changed(who: String)   # story scenes use this to animate who talks
 
 const CHARS_PER_SEC := 40.0
 
@@ -49,11 +50,15 @@ func _show_line() -> void:
 	name_label.text = who.trim_suffix("?")
 	var path: String = Cast.PORTRAITS.get(who, "")
 	portrait.texture = load(path) if path != "" else null
+	# narration uses the whole width; a speaker leaves room for the portrait
+	text_label.offset_left = 43.0 if path != "" else 8.0
+	speaker_changed.emit(who)
 	text_label.text = line["text"]
 	shown_chars = 0.0
 	text_label.visible_characters = 0
 
 func _process(delta: float) -> void:
+	$Box/Next.visible = active and not is_typing() and int(Time.get_ticks_msec() / 400) % 2 == 0
 	if is_typing():
 		shown_chars += CHARS_PER_SEC * delta
 		text_label.visible_characters = int(shown_chars)

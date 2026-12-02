@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d5r2re5hf5dj"
-path="res://.godot/imported/goblin.png-8136bb0000185b89a97695db25e23b62.ctex"
+uid="uid://dufbybps7avk2"
+path="res://.godot/imported/floor_stairs.png-b346af044a32b131229a3e94203857f5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/dungeon/goblin.png"
-dest_files=["res://.godot/imported/goblin.png-8136bb0000185b89a97695db25e23b62.ctex"]
+source_file="res://assets/dungeon/floor_stairs.png"
+dest_files=["res://.godot/imported/floor_stairs.png-b346af044a32b131229a3e94203857f5.ctex"]
 
 [params]
 

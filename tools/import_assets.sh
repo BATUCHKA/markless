@@ -27,5 +27,9 @@ cp "$SRC/Audio/Musics/28 - Tension.ogg" "$DST/music/tension.ogg"
 cp "$SRC/Audio/Musics/6 - Story.ogg" "$DST/music/story.ogg"
 cp "$SRC/Actor/Character/Shadow.png" "$DST/chars/"
 cp "$SRC/Ui/Receptacle/IconHeart.png" "$SRC/Items/Resource/Rock.png" "$DST/ui/"
+cp "$S/Elemental/Explosion.wav" "$S/Elemental/Fireball.wav" "$S/Elemental/Fire.wav" "$S/Bonus/PowerUp1.wav" "$S/Alert/Alert2.wav" "$S/Menu/Move1.wav" "$DST/sfx/"
+for m in "21 - Dungeon:dungeon" "17 - Fight:fight" "19 - Ascension:ascension" "15 - Credit Theme:credits" "7 - Sad Theme:sad" "40 - Crypt:crypt"; do
+  cp "$SRC/Audio/Musics/${m%%:*}.ogg" "$DST/music/${m##*:}.ogg"
+done
 cp "$SRC/LICENSE.txt" "$DST/LICENSE_NinjaAdventure.txt"
 echo "assets copied to $DST"

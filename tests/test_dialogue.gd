@@ -9,8 +9,8 @@ func _initialize() -> void:
 	await process_frame  # let _ready run
 	box.finished.connect(func(): finished_count += 1)
 	box.play([
-		{"who": "Ibra", "text": "It is just a tale, child."},
-		{"who": "Nara", "text": "Then why do you tell it?"},
+		{"who": "Ибра", "text": "Зүгээр л домог, хүүхэд минь."},
+		{"who": "Нара", "text": "Тэгвэл яагаад ярьдаг юм бэ?"},
 	])
 	TestUtil.check(box.is_typing(), "text types out letter by letter")
 	box.skip_or_advance()
@@ -27,9 +27,10 @@ func _initialize() -> void:
 	var all := {}
 	all.merge(Story.SCENES)
 	all.merge(Story.BARKS)
-	for key in ["prologue"]:
+	for key in ["prologue", "camp1", "camp2", "finale_reveal", "finale_truth", "epilogue"]:
 		TestUtil.check(Story.SCENES.has(key) and Story.SCENES[key].size() > 0, "story scene '%s' has lines" % key)
-	for key in ["pit_start", "pit_wave", "pit_win"]:
+	for key in ["pit_start", "pit_wave", "pit_win", "maze_start", "maze_sabotage", "maze_win",
+			"ring_start", "ring_phase2", "ring_phase3", "ring_win"]:
 		TestUtil.check(Story.BARKS.has(key) and Story.BARKS[key].size() > 0, "bark '%s' has lines" % key)
 	var bad_speakers := []
 	for key in all:
@@ -37,6 +38,13 @@ func _initialize() -> void:
 			if not Cast.PORTRAITS.has(line["who"]):
 				bad_speakers.append(line["who"])
 	TestUtil.check(bad_speakers.is_empty(), "every speaker is in Cast (unknown: %s)" % str(bad_speakers))
+	# Mongolian words are long: a line must fit the box (3 rows of ~31 letters).
+	var too_long := []
+	for key in all:
+		for line in all[key]:
+			if line["text"].length() > Story.MAX_LINE:
+				too_long.append("%s: %s" % [key, line["text"]])
+	TestUtil.check(too_long.is_empty(), "every line fits the box (too long: %s)" % str(too_long))
 
 	# Story scene plays Story.SCENES[Game.story_key], then moves to the next chapter.
 	var game = root.get_node("Game")

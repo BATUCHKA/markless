@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqfw2787psrg6"
-path="res://.godot/imported/chort.png-fe46c3d6dec4bbc2ff083a0a745d8f19.ctex"
+uid="uid://cffnnq4r1laf8"
+path="res://.godot/imported/ibra.png-9945dcb4f79c82a6ba1bbeddf8011e76.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/dungeon/chort.png"
-dest_files=["res://.godot/imported/chort.png-fe46c3d6dec4bbc2ff083a0a745d8f19.ctex"]
+source_file="res://assets/dungeon/ibra.png"
+dest_files=["res://.godot/imported/ibra.png-9945dcb4f79c82a6ba1bbeddf8011e76.ctex"]
 
 [params]
 

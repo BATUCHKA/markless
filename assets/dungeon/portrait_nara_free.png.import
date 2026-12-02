@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddwmcv887vleo"
-path="res://.godot/imported/floor_spikes_anim_f0.png-f2cd750b46125cbcf9343b6b082385f6.ctex"
+uid="uid://2nio7ne35qxu"
+path="res://.godot/imported/portrait_nara_free.png-1e1e9e78235106862781546dca32a160.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/dungeon/floor_spikes_anim_f0.png"
-dest_files=["res://.godot/imported/floor_spikes_anim_f0.png-f2cd750b46125cbcf9343b6b082385f6.ctex"]
+source_file="res://assets/dungeon/portrait_nara_free.png"
+dest_files=["res://.godot/imported/portrait_nara_free.png-1e1e9e78235106862781546dca32a160.ctex"]
 
 [params]
 

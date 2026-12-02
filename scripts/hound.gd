@@ -49,7 +49,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_animate(delta)
 
-	if arena and arena.char_at(global_position) == "S":
+	if arena and arena.is_trap(global_position):
 		fall()
 		return
 	var player = get_tree().get_first_node_in_group("player")

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cim13507ooxgk"
-path="res://.godot/imported/nara_knight.png-cb0235dc9297c1946d7c44c731f4f043.ctex"
+uid="uid://bsdvxm0ydim5i"
+path="res://.godot/imported/ozan.png-fc4b618a74749caff6c792639441bcf8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/dungeon/nara_knight.png"
-dest_files=["res://.godot/imported/nara_knight.png-cb0235dc9297c1946d7c44c731f4f043.ctex"]
+source_file="res://assets/dungeon/ozan.png"
+dest_files=["res://.godot/imported/ozan.png-fc4b618a74749caff6c792639441bcf8.ctex"]
 
 [params]
 

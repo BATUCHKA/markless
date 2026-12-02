@@ -3,10 +3,12 @@ extends Node2D
 ## Builds a level from an ASCII map. One character = one 16x16 tile.
 ##   #  wall          .  sand floor     S  spike trap     R  rubble (refills stones)
 ##   p  pen floor     G  gate           L  lever          P  player start
-##   H  hound spawn
+##   H  hound spawn   O  open pit (trap)  E  exit stairs  c  column  x  crate
+##   any other letter (h, J, C, T, X...) = floor; trial scripts use them as markers.
 ## Actors (P, H) stand on sand floor. The trial script spawns them from `cells`.
 
 const TILE := 16
+const PIT_LAYER := 4   # physics layer 3: open pits block Nara, but enemies can walk in and fall
 
 ## Art: 0x72 DungeonTileset II (CC0), one PNG per tile in res://assets/dungeon/.
 const DIR := "res://assets/dungeon/%s.png"
@@ -38,6 +40,19 @@ func _build_cell(c: String, cell: Vector2i) -> void:
 			_add_wall_body(cell)
 		"S":
 			_add_img("floor_spikes_anim_f3", cell)
+		"O":
+			_add_img("hole", cell)
+			_add_wall_body(cell).collision_layer = PIT_LAYER
+		"E":
+			_add_img("floor_stairs", cell)
+		"c":
+			_add_img(_floor_for(cell), cell)
+			_add_img("column", cell, Vector2(0, -16)).z_index = 0
+			_add_wall_body(cell)
+		"x":
+			_add_img(_floor_for(cell), cell)
+			_add_img("crate", cell).z_index = -5
+			_add_wall_body(cell)
 		"p":
 			_add_img("floor_1", cell).modulate = Color(0.7, 0.62, 0.6)   # darker pen floor
 		"R":
@@ -92,7 +107,7 @@ func _add_img(name: String, cell: Vector2i, offset := Vector2.ZERO) -> Sprite2D:
 	add_child(s)
 	return s
 
-func _add_wall_body(cell: Vector2i) -> void:
+func _add_wall_body(cell: Vector2i) -> StaticBody2D:
 	var body := StaticBody2D.new()
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
@@ -101,6 +116,7 @@ func _add_wall_body(cell: Vector2i) -> void:
 	body.add_child(shape)
 	body.position = cell_center(cell)
 	add_child(body)
+	return body
 
 func cell_center(cell: Vector2i) -> Vector2:
 	return Vector2(cell) * TILE + Vector2(TILE, TILE) / 2.0
@@ -114,3 +130,13 @@ func char_at(pos: Vector2) -> String:
 	if cell.y < 0 or cell.y >= rows.size() or cell.x < 0 or cell.x >= rows[cell.y].length():
 		return ""
 	return rows[cell.y][cell.x]
+
+## Spikes and open pits: anything that steps here falls.
+func is_trap(pos: Vector2) -> bool:
+	var c := char_at(pos)
+	return c == "S" or c == "O"
+
+## True if a wall (or column / crate) is at this world position. Used for line of sight.
+func blocks_sight(pos: Vector2) -> bool:
+	var c := char_at(pos)
+	return c == "#" or c == "c" or c == "x" or c == ""

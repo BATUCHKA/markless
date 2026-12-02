@@ -1,4 +1,4 @@
-extends Node2D
+extends Trial
 ## Trial 1 — The Pit. Survive 3 waves of sand hounds by trapping them:
 ## lure them onto spikes (S) with stones, or into the pen (p) and pull the lever.
 
@@ -17,27 +17,16 @@ const MAP := [
 ]
 const WAVES := [2, 3, 4]   # hounds per wave
 
-const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const HOUND_SCENE := preload("res://scenes/hound.tscn")
 const GATE_SCRIPT := preload("res://scripts/gate.gd")
 const LEVER_SCRIPT := preload("res://scripts/lever.gd")
 
-var skip_dialogue := false   # tests skip the talking
-var arena: Arena
-var player
 var lever
 var wave := 0
 var hounds: Array = []
-var finished := false
-
-@onready var world: Node2D = $World
-@onready var hud = $HUD
-@onready var dialogue = $DialogueBox
 
 func _ready() -> void:
-	arena = Arena.new()
-	world.add_child(arena)
-	arena.build(PackedStringArray(MAP))
+	build_arena(MAP)
 
 	for cell in arena.cells.get("G", []):
 		var gate = GATE_SCRIPT.new()
@@ -48,12 +37,7 @@ func _ready() -> void:
 	world.add_child(lever)
 	lever.toggled.connect(_on_lever_toggled)
 
-	player = PLAYER_SCENE.instantiate()
-	player.arena = arena
-	player.position = arena.player_start
-	world.add_child(player)
-	player.died.connect(_on_player_died)
-	hud.bind(player)
+	spawn_player()
 
 	_spawn_wave()
 	_say("pit_start")
@@ -73,7 +57,7 @@ func _spawn_wave() -> void:
 		world.add_child(h)
 		h.got_trapped.connect(_on_hound_trapped)
 		hounds.append(h)
-	hud.set_objective("Trap the hounds! Wave %d/%d" % [wave + 1, WAVES.size()])
+	hud.set_objective("Чөтгөрүүдийг барь! %d/%d" % [wave + 1, WAVES.size()])
 
 func _on_lever_toggled(closed: bool) -> void:
 	if not closed:
@@ -95,24 +79,5 @@ func _on_hound_trapped() -> void:
 		_spawn_wave.call_deferred()
 		_say("pit_wave")
 	else:
-		finished = true
-		hud.set_objective("Trial complete!")
-		_say("pit_win", Game.next)
-
-func _on_player_died() -> void:
-	if finished:
-		return  # winning counts even if hurt in the same moment
-	Game.restart()
-
-## Plays a bark from Story.BARKS. The arena freezes while people talk.
-func _say(key: String, then: Callable = Callable()) -> void:
-	if skip_dialogue:
-		if then.is_valid():
-			then.call()
-		return
-	world.process_mode = Node.PROCESS_MODE_DISABLED
-	dialogue.play(Story.BARKS[key])
-	await dialogue.finished
-	world.process_mode = Node.PROCESS_MODE_INHERIT
-	if then.is_valid():
-		then.call()
+		hud.set_objective("Сорилт дууслаа!")
+		win("pit_win")

@@ -1,15 +1,26 @@
 class_name Cast
-## Who is who: speaker name -> portrait (faceset) image.
-## "" means narration (no portrait).
+## Who is who: speaker name -> portrait and body sprite (0x72 DungeonTileset II).
+## "" means narration (no portrait). "Нара?" is Nara without the helmet.
+
+const D := "res://assets/dungeon/"
 
 const PORTRAITS := {
 	"": "",
-	"Nara": "res://assets/chars/NinjaMasked/Faceset.png",
-	"Nara?": "res://assets/chars/Woman/Faceset.png",  # unmasked Nara (AI art later)
-	"Seren": "res://assets/chars/OldWoman/Faceset.png",
-	"Ibra": "res://assets/chars/OldMan3/Faceset.png",
-	"Cassian": "res://assets/chars/FighterRed/Faceset.png",
-	"Emperor Ozan": "res://assets/chars/Sultan/Faceset.png",
-	"Announcer": "res://assets/chars/Sultan2/Faceset.png",
-	"Darius": "res://assets/chars/Noble/Faceset.png",
+	"Нара": D + "portrait_nara.png",
+	"Нара?": D + "portrait_nara_free.png",
+	"Сэрэн": D + "portrait_seren.png",
+	"Ибра": D + "portrait_ibra.png",
+	"Кассиан": D + "portrait_cassian.png",
+	"Озан хаан": D + "portrait_ozan.png",
+	"Хөтлөгч": D + "portrait_announcer.png",
+}
+
+## Body sprites (8-frame strips: 0-3 idle, 4-7 run) for people who stand in story scenes.
+const BODIES := {
+	"Нара": D + "nara.png",
+	"Нара?": D + "nara_free.png",
+	"Сэрэн": D + "seren.png",
+	"Ибра": D + "ibra.png",
+	"Кассиан": D + "cassian.png",
+	"Озан хаан": D + "ozan.png",
 }

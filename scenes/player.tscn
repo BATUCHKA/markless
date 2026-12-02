@@ -1,13 +1,14 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/dungeon/nara_knight.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/dungeon/nara.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/chars/Shadow.png" id="3"]
 
 [sub_resource type="CircleShape2D" id="1"]
 radius = 5.0
 
 [node name="Player" type="CharacterBody2D" groups=["player"]]
+collision_mask = 5
 motion_mode = 1
 script = ExtResource("1")
 

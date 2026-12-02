@@ -1,0 +1,75 @@
+extends SceneTree
+## Run: tests/run.sh tests/test_maze.gd
+
+const SMALL := [
+	"############",
+	"#..........#",
+	"#....#.....#",
+	"#....#..O..#",
+	"############",
+]
+
+func _initialize() -> void:
+	var game = root.get_node("Game")
+	game.dry_run = true
+
+	# --- Hunter senses on a small map ---
+	var world := Node2D.new()
+	root.add_child(world)
+	var arena = load("res://scripts/arena.gd").new()
+	world.add_child(arena)
+	arena.build(PackedStringArray(SMALL))
+	var player = load("res://scenes/player.tscn").instantiate()
+	player.arena = arena
+	world.add_child(player)
+	var hunter = load("res://scenes/hunter.tscn").instantiate()
+	hunter.arena = arena
+	world.add_child(hunter)
+	await process_frame
+	hunter.set_physics_process(false)
+	player.set_physics_process(false)
+
+	hunter.global_position = arena.cell_center(Vector2i(1, 1))
+	hunter.facing = Vector2.RIGHT
+	player.global_position = arena.cell_center(Vector2i(4, 1))   # 48 px straight ahead
+	TestUtil.check(hunter.can_see(player.global_position), "hunter sees Nara in front of him")
+	hunter.facing = Vector2.LEFT
+	TestUtil.check(not hunter.can_see(player.global_position), "hunter can't see behind his back")
+	hunter.facing = Vector2.RIGHT
+	player.global_position = arena.cell_center(Vector2i(9, 1))   # 128 px: too far
+	TestUtil.check(not hunter.can_see(player.global_position), "hunter can't see very far")
+	hunter.global_position = arena.cell_center(Vector2i(3, 2))
+	player.global_position = arena.cell_center(Vector2i(7, 2))   # wall at (5,2) between
+	TestUtil.check(not hunter.can_see(player.global_position), "walls block the hunter's sight")
+
+	player.global_position = arena.cell_center(Vector2i(10, 3))
+	hunter.global_position = arena.cell_center(Vector2i(1, 1))
+	hunter.hear(arena.cell_center(Vector2i(8, 3)))
+	TestUtil.check(hunter.choose_target() == arena.cell_center(Vector2i(8, 3)), "hunter walks to a noise")
+	hunter.global_position = arena.cell_center(Vector2i(8, 3))
+	hunter.set_physics_process(true)
+	await TestUtil.frames(self, 2)
+	TestUtil.check(hunter.trapped, "hunter lured onto an open pit falls in")
+
+	TestUtil.check(player.collision_mask & Arena.PIT_LAYER != 0, "pits block Nara")
+	TestUtil.check(hunter.collision_mask & Arena.PIT_LAYER == 0, "pits don't block hunters")
+	world.queue_free()
+	await process_frame
+
+	# --- The whole trial ---
+	var trial = load("res://scenes/trial_maze.tscn").instantiate()
+	trial.skip_dialogue = true
+	root.add_child(trial)
+	await process_frame
+	TestUtil.check(trial.hunters.size() >= 3, "the maze has hunters (%d)" % trial.hunters.size())
+	TestUtil.check(not trial.sabotaged, "the shortcut gate starts open")
+	trial.player.global_position = trial.arena.cell_center(trial.arena.cells["T"][0])
+	await TestUtil.frames(self, 2)
+	TestUtil.check(trial.sabotaged, "stepping near the shortcut makes Cassian slam the gate")
+	var gate = trial.get_tree().get_nodes_in_group("gates")[0]
+	TestUtil.check(gate.closed, "the gate is closed after the sabotage")
+	trial.player.global_position = trial.arena.cell_center(trial.arena.cells["E"][0])
+	await TestUtil.frames(self, 2)
+	TestUtil.check(trial.finished, "reaching the stairs finishes the maze")
+	TestUtil.check(game.index == 1, "the game moves on after the maze (index %d)" % game.index)
+	quit(TestUtil.fails)
