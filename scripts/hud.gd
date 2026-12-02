@@ -30,3 +30,7 @@ func _refresh() -> void:
 	for i in hearts.size():
 		hearts[i].modulate.a = 1.0 if i < player.hp else 0.25
 	$Bar/Stones.text = "x%d" % player.stones
+
+func show_stones(on: bool) -> void:
+	$Bar/RockIcon.visible = on
+	$Bar/Stones.visible = on

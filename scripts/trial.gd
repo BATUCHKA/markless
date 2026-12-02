@@ -16,6 +16,8 @@ var finished := false
 
 func build_arena(map: Array) -> void:
 	arena = Arena.new()
+	world.y_sort_enabled = true   # lower on screen = drawn in front (columns, people)
+	arena.y_sort_enabled = true
 	world.add_child(arena)
 	arena.build(PackedStringArray(map))
 

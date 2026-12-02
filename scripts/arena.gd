@@ -47,11 +47,13 @@ func _build_cell(c: String, cell: Vector2i) -> void:
 			_add_img("floor_stairs", cell)
 		"c":
 			_add_img(_floor_for(cell), cell)
-			_add_img("column", cell, Vector2(0, -16)).z_index = 0
+			var col := _add_img("column", cell)
+			col.offset = Vector2(0, -16)   # tall picture, but it stands on this cell
+			col.z_index = 0
 			_add_wall_body(cell)
 		"x":
 			_add_img(_floor_for(cell), cell)
-			_add_img("crate", cell).z_index = -5
+			_add_img("crate", cell).z_index = 0
 			_add_wall_body(cell)
 		"p":
 			_add_img("floor_1", cell).modulate = Color(0.7, 0.62, 0.6)   # darker pen floor
