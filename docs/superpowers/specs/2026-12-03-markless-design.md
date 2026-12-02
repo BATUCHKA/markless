@@ -144,9 +144,14 @@ the fire in and releases it upward. No failure state. Then cutscene dialogue.
 ## 7. Constraints
 
 - Solo, ~1 day of work. Godot 4 (installed as Godot.app). GDScript.
-- **All in-game text is Mongolian (Cyrillic).** Requires a free pixel font with Cyrillic
-  coverage. Character/place names stay as written above (transliterated: Нара, Серен,
-  Ибра, Кассиан, Озан, Сахрим). Mongolian only — no language switch.
+- **All in-game text is English** (changed from Mongolian on 2026-12-03). Pixel font:
+  Ninja Adventure's `NormalFont.ttf` (Latin only — fine for English).
+- **Assets:** Ninja Adventure pack (pixel-boy, CC0) at
+  `~/Downloads/Ninja Adventure - Asset Pack`. Casting: Nara masked = NinjaMasked,
+  Seren = OldWoman, Ibra = OldMan3, Cassian = FighterRed, Emperor Ozan = Sultan,
+  Announcer = Sultan2, Darius = Noble, sand hounds = Animal/Hyena, sand hunters =
+  RedGladiator. Desert tiles = `Backgrounds/Tilesets/TilesetDesert.png`. AI only for:
+  unmasked Nara portrait, title art, optional finale illustration (placeholder until then).
 - **Shown on the student's own Mac.** Running from the Godot editor is acceptable; a local
   macOS export is a nice-to-have. No Windows/Web export required.
 - **Process evidence is part of the plan:** every plan step ends with a devlog entry
