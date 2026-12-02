@@ -12,4 +12,4 @@ func set_objective(text: String) -> void:
 	$Objective.text = text
 
 func _refresh() -> void:
-	$Stats.text = "HP %d/%d  STONES %d/%d" % [player.hp, player.MAX_HP, player.stones, player.MAX_STONES]
+	$Stats.text = "HP %d/%d   STONES %d/%d" % [player.hp, player.MAX_HP, player.stones, player.MAX_STONES]

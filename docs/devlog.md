@@ -21,3 +21,8 @@
 ## 2026-12-03 — Task 4: Nara, stones, arena builder
 - Built: levels are drawn from ASCII maps (`arena.gd`), Nara walks/dashes/throws stones, stones make a "lure" noise, rubble refills stones, HUD.
 - Problem: naming my class `Noise` broke the stone script — Godot already has a built-in class called Noise → renamed to `Lure`.
+
+## 2026-12-03 — Task 5: Trial 1, The Pit (in progress)
+- Built: hyenas that run straight at their target and fall into spike traps, pen gate + lever, 3 waves (2/3/4 hounds), win → "To be continued", death → restart trial, title screen.
+- Problem: HUD text came out twice too big — the project setting for font size didn't apply → made a Theme resource (`assets/ui/theme.tres`) with font size 8.
+- Left for me to write: `choose_target()` in `scripts/hound.gd` — how a hound decides where to run.
