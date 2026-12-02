@@ -26,3 +26,12 @@
 - Built: hyenas that run straight at their target and fall into spike traps, pen gate + lever, 3 waves (2/3/4 hounds), win → "To be continued", death → restart trial, title screen.
 - Problem: HUD text came out twice too big — the project setting for font size didn't apply → made a Theme resource (`assets/ui/theme.tres`) with font size 8.
 - Left for me to write: `choose_target()` in `scripts/hound.gd` — how a hound decides where to run.
+
+## Visual pass — "this looks lame"
+Looked at the Pit screenshot and it honestly looked bad. The problem was how I used the pack, not the pack:
+- Floor used an **edge** tile (the border of a sand patch) repeated everywhere → stripes. Switched to the plain sand tile with a few scratch marks.
+- Walls came from the cliff tileset and looked like wood planks. Now sandstone from `TilesetDesert`, darkened, with a shadow strip under each wall.
+- Added a **crowd** of spectators on the top wall (bobbing), shadows under characters, a warm `CanvasModulate`.
+- HUD: text "HP 3/3 STONES 3/5" → hearts + rock icon in a dark bottom bar (test changed first, watched it fail, then made it pass).
+- Bug found while doing this: rubble piles and the pebble decoration were the **same tile**, so the player couldn't see where to refill stones. Rubble is now a grey rock.
+Before/after: `docs/pit_before_after.png`.

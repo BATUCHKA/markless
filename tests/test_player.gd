@@ -63,7 +63,8 @@ func _initialize() -> void:
 	await process_frame
 	hud.bind(player)
 	hud.set_objective("Trap the hounds")
-	TestUtil.check(hud.get_node("Stats").text.contains("HP 2/3"), "HUD shows HP (%s)" % hud.get_node("Stats").text)
+	TestUtil.check(hud.hearts_full() == 2, "HUD shows 2 full hearts (got %d)" % hud.hearts_full())
+	TestUtil.check(hud.get_node("Bar/Stones").text == "x%d" % player.stones, "HUD shows stone count (%s)" % hud.get_node("Bar/Stones").text)
 	TestUtil.check(hud.get_node("Objective").text == "Trap the hounds", "HUD shows objective")
 
 	var died := [false]
