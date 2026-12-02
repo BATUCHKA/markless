@@ -35,3 +35,47 @@ Looked at the Pit screenshot and it honestly looked bad. The problem was how I u
 - HUD: text "HP 3/3 STONES 3/5" → hearts + rock icon in a dark bottom bar (test changed first, watched it fail, then made it pass).
 - Bug found while doing this: rubble piles and the pebble decoration were the **same tile**, so the player couldn't see where to refill stones. Rubble is now a grey rock.
 Before/after: `docs/pit_before_after.png`.
+
+## Art switch — 0x72 DungeonTileset II
+Even after the polish pass the desert look didn't feel good. I tried a free desert tileset
+(GrayCatGames) — also rejected. The pack that finally looked right was **0x72 DungeonTileset II**
+(CC0, hand-drawn, no AI). It's a dungeon set, so the story moved **underground**: the trials
+happen in the catacombs under the colosseum. Nothing in the plot had to change.
+- `tools/import_0x72.py` copies the tiles, builds 8-frame animation strips (idle + run), cuts
+  **dialogue portraits** from each character's head, and draws the **fireball/explosion**
+  sprites the pack doesn't have (same dark outline + 3 tones so they match).
+- Casting: Nara = knight (her helmet *is* Darius's mask), unmasked Nara = elf girl, Seren and
+  Ibra = wizards, Cassian = red-haired dwarf, Emperor = hooded necromancer.
+- Bug: the floor cracks formed straight columns. Cause: `(x*7 + y*13) % 13` only depends on x.
+  Fixed with a proper hash that mixes x and y.
+
+## Scope change: the whole game, in Mongolian
+Got permission to build the full game. All text moved to **Mongolian** (Press Start 2P has
+Ө and Ү). Mongolian words are long, so a test now checks that every line fits in the box.
+Title: **ТАМГАГҮЙ**.
+
+## Trial 2 — The Dark Maze
+- Orc hunters patrol the longest corridor through their start cell. Each has a **red cone of
+  sight**; every ray of the cone stops at the first wall, so the cone shows exactly what he sees.
+- Seen → he chases (slower than Nara, so escaping is always possible). Stones distract him.
+  An **open pit** swallows him.
+- Pits had to block Nara but not the hunters → a separate physics layer (`Arena.PIT_LAYER`).
+- **Designing the map:** I wrote a small path-finder script to check the layout. First tries had
+  no path at all once Cassian's gate closes (pits were in one-tile corridors). Final map:
+  **25 steps** with the gate open, **35** after the sabotage.
+- Refactor: the Pit and the Maze shared a lot of code → `scripts/trial.gd` base class.
+
+## Trial 3 — The Ring (Cassian)
+- Cassian keeps ~70 px away, circles, and throws fireballs (phase 3: three at once).
+- Nara kicks **fire flasks** (E). A flask stops when it bumps him; his next fireball sets it off
+  and the blast hits him. 3 phases × 2 hits. Flasks come back after 3 s so the fight can't get stuck.
+- Bug found by a test: a kicked flask rolled 98 px instead of max 96 (last step overshot).
+- **Playtest bot** (`tools/bot_ring.gd`): a script that just keeps kicking flasks at him beat
+  Cassian in 38 s with 57 kicks → winnable, but needs aiming.
+
+## Finale, credits, polish
+- Finale: the helmet breaks, a ring of fire closes in, **hold E** to pull it in and throw it at
+  the sky. Can't fail — the fire stops just before Nara and waits.
+- Credits list every asset and license. Pause menu (ESC) with **N = skip chapter** for demos.
+- Sound effects + a music track per chapter (Ninja Adventure audio, CC0).
+- Smoke test loads all 10 chapters in order and fails on any script error.
