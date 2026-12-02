@@ -6,4 +6,4 @@ func _initialize() -> void:
 		TestUtil.check(InputMap.has_action(a), "input action '%s' exists" % a)
 	TestUtil.check(ResourceLoader.exists("res://assets/ui/PressStart2P.ttf"), "pixel font imported")
 	TestUtil.check(ProjectSettings.get_setting("display/window/size/viewport_width") == 320, "viewport is 320 wide")
-	quit(TestUtil.fails)
+	TestUtil.done(self)

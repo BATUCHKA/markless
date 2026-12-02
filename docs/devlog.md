@@ -79,3 +79,17 @@ Title: **ТАМГАГҮЙ**.
 - Credits list every asset and license. Pause menu (ESC) with **N = skip chapter** for demos.
 - Sound effects + a music track per chapter (Ninja Adventure audio, CC0).
 - Smoke test loads all 10 chapters in order and fails on any script error.
+
+## Code review (fresh reviewer) and fixes
+A separate reviewer read the whole branch. No crashes or dead ends, but real bugs:
+- **Hunters couldn't hurt a Nara who stood still.** Both bodies are 5 px circles, so they stop
+  at exactly 10 px apart — and the grab check was `distance < 10`. Grab range is now 13.
+- **A stone behind a wall could freeze a hunter forever** (walking into the wall toward a noise
+  he can never reach). Hunters now forget a noise after 4 s.
+- Space advanced dialogue under the pause menu; dead Nara could still "win" on the stairs;
+  stones could still be thrown in the boss fight; Mongolian fixes (махбодын тамга,
+  Кассианы эсрэг, and Cassian no longer spoils the reveal before the finale).
+- Each fix got a test first that failed, then passed.
+- **Bug in my own test runner:** a test that ran longer than the frame limit just stopped
+  silently and counted as passed. Now every test prints DONE at the end, and `run.sh` fails if
+  DONE is missing. Full suite: 125 checks, 9 files, all passing.

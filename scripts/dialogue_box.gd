@@ -59,11 +59,11 @@ func _show_line() -> void:
 
 func _process(delta: float) -> void:
 	$Box/Next.visible = active and not is_typing() and int(Time.get_ticks_msec() / 400) % 2 == 0
-	if is_typing():
+	if is_typing() and not get_tree().paused:
 		shown_chars += CHARS_PER_SEC * delta
 		text_label.visible_characters = int(shown_chars)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if active and event.is_action_pressed("advance"):
+	if active and not get_tree().paused and event.is_action_pressed("advance"):
 		skip_or_advance()
 		get_viewport().set_input_as_handled()

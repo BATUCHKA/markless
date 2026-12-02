@@ -22,4 +22,4 @@ func _initialize() -> void:
 	root.add_child(title)
 	await process_frame
 	TestUtil.check(title.is_inside_tree(), "title screen runs")
-	quit(TestUtil.fails)
+	TestUtil.done(self)

@@ -16,6 +16,7 @@ const THROW_RANGE := 96.0
 const STONE_SCENE := preload("res://scenes/stone.tscn")
 
 var arena: Arena                  # set by the trial, used to find rubble
+var can_throw := true             # the ring turns this off
 var hp := MAX_HP
 var stones := START_STONES
 var facing := Vector2.DOWN
@@ -64,7 +65,7 @@ func dash(dir: Vector2) -> void:
 
 ## Throws a stone toward target (at most THROW_RANGE away). False if no stones.
 func throw_at(target: Vector2) -> bool:
-	if stones <= 0:
+	if stones <= 0 or not can_throw:
 		return false
 	stones -= 1
 	var offset := target - global_position

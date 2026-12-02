@@ -22,4 +22,4 @@ func _initialize() -> void:
 	TestUtil.check(game.CHAPTERS.has("res://scenes/trial_maze.tscn") and game.CHAPTERS.has("res://scenes/trial_ring.tscn"), "all three trials are in the game")
 	TestUtil.check(game.CHAPTERS[-1] == "res://scenes/credits.tscn", "the game ends with the credits")
 	game.free()
-	quit(TestUtil.fails)
+	TestUtil.done(self)

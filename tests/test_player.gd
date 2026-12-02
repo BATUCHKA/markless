@@ -72,4 +72,4 @@ func _initialize() -> void:
 	player.invulnerable_time = 0.0
 	player.hurt(2)
 	TestUtil.check(died[0], "HP 0 emits died")
-	quit(TestUtil.fails)
+	TestUtil.done(self)

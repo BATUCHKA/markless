@@ -16,6 +16,13 @@ func _initialize() -> void:
 	box.skip_or_advance()
 	TestUtil.check(box.line_index == 0, "first press does not skip the line")
 	TestUtil.check(not box.is_typing(), "first press shows the full text")
+	paused = true
+	var ev := InputEventAction.new()
+	ev.action = "advance"
+	ev.pressed = true
+	box._unhandled_input(ev)
+	TestUtil.check(box.line_index == 0, "the pause menu stops the dialogue from advancing")
+	paused = false
 	box.skip_or_advance()
 	TestUtil.check(box.line_index == 1, "second press goes to next line")
 	box.skip_or_advance()
@@ -59,4 +66,4 @@ func _initialize() -> void:
 	for i in Story.SCENES["prologue"].size() * 2:
 		sbox.skip_or_advance()
 	TestUtil.check(game.index == 1, "after the prologue the game moves to the next chapter")
-	quit(TestUtil.fails)
+	TestUtil.done(self)

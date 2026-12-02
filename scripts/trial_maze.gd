@@ -44,7 +44,7 @@ func _ready() -> void:
 	_say("maze_start")
 
 func _physics_process(_delta: float) -> void:
-	if finished or player == null:
+	if finished or player == null or player.hp <= 0:
 		return
 	var c: String = arena.char_at(player.global_position)
 	if c == "T" and not sabotaged:

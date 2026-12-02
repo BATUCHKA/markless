@@ -28,4 +28,4 @@ func _initialize() -> void:
 	var text: String = credits.get_node("Text").text
 	TestUtil.check(text.contains("0x72") and text.contains("CC0"), "credits name the art pack and license")
 	TestUtil.check(text.contains("Press Start 2P"), "credits name the font")
-	quit(TestUtil.fails)
+	TestUtil.done(self)

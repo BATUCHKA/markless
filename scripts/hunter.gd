@@ -8,14 +8,16 @@ const PATROL_SPEED := 30.0
 const CHASE_SPEED := 62.0        # slower than Nara (80): she can always run away
 const SIGHT := 64.0
 const SIGHT_HALF_ANGLE := deg_to_rad(35.0)
-const GRAB_RANGE := 10.0
+const GRAB_RANGE := 13.0         # bodies touch at 10 px, so this must be bigger
 const GIVE_UP_TIME := 1.5        # keeps going to the last seen spot this long
 const GRAB_PAUSE := 1.5          # after grabbing Nara he stops, so she can escape
+const NOISE_PATIENCE := 4.0      # a noise behind a wall is forgotten after this long
 
 var arena: Arena
 var trapped := false
 var facing := Vector2.RIGHT
 var noise_target = null          # Vector2 or null
+var noise_left := 0.0
 var last_seen = null             # Vector2 or null
 var chase_left := 0.0
 var pause_left := 0.0
@@ -54,6 +56,7 @@ func _solid(cell: Vector2i) -> bool:
 func hear(pos: Vector2) -> void:
 	if last_seen == null:
 		noise_target = pos
+		noise_left = NOISE_PATIENCE
 
 ## Nara is seen if she is close, inside the cone, and no wall is in between.
 func can_see(pos: Vector2) -> bool:
@@ -92,6 +95,9 @@ func _physics_process(delta: float) -> void:
 		return
 	chase_left -= delta
 	pause_left -= delta
+	noise_left -= delta
+	if noise_target != null and noise_left <= 0.0:
+		noise_target = null
 	var target = choose_target()
 	var speed := CHASE_SPEED if (last_seen != null or noise_target != null) else PATROL_SPEED
 	velocity = Vector2.ZERO

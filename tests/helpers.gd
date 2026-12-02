@@ -11,3 +11,8 @@ static func check(ok: bool, msg: String) -> void:
 static func frames(tree: SceneTree, n: int) -> void:
 	for i in n:
 		await tree.physics_frame
+
+## Every test ends with this. run.sh fails a test that never prints DONE (it stopped early).
+static func done(tree: SceneTree) -> void:
+	print("DONE")
+	tree.quit(fails)

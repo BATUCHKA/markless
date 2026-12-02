@@ -51,6 +51,31 @@ func _initialize() -> void:
 	await TestUtil.frames(self, 2)
 	TestUtil.check(hunter.trapped, "hunter lured onto an open pit falls in")
 
+	# Real physics: a hunter chasing a Nara who stands still must keep grabbing her.
+	hunter.trapped = false
+	hunter.get_node("Shape").disabled = false
+	hunter.sprite.scale = Vector2.ONE
+	hunter.global_position = arena.cell_center(Vector2i(1, 1))
+	hunter.facing = Vector2.RIGHT
+	hunter.noise_target = null
+	player.global_position = arena.cell_center(Vector2i(4, 1))
+	player.hp = 3
+	player.invulnerable_time = 0.0
+	hunter.set_physics_process(true)
+	player.set_physics_process(true)   # her hurt-timer must count down (no keys pressed: she stands still)
+	await TestUtil.frames(self, 360)   # 6 seconds
+	player.set_physics_process(false)
+	TestUtil.check(player.hp <= 1, "a hunter keeps grabbing a Nara who stands still (hp %d)" % player.hp)
+
+	# A noise he can't reach (inside a wall) is forgotten after a while.
+	player.global_position = arena.cell_center(Vector2i(10, 3))
+	hunter.global_position = arena.cell_center(Vector2i(3, 2))
+	hunter.last_seen = null
+	hunter.hear(arena.cell_center(Vector2i(5, 2)))
+	await TestUtil.frames(self, 360)
+	TestUtil.check(hunter.noise_target == null, "a hunter gives up on a noise he can't reach")
+	hunter.set_physics_process(false)
+
 	TestUtil.check(player.collision_mask & Arena.PIT_LAYER != 0, "pits block Nara")
 	TestUtil.check(hunter.collision_mask & Arena.PIT_LAYER == 0, "pits don't block hunters")
 	world.queue_free()
@@ -68,8 +93,12 @@ func _initialize() -> void:
 	TestUtil.check(trial.sabotaged, "stepping near the shortcut makes Cassian slam the gate")
 	var gate = trial.get_tree().get_nodes_in_group("gates")[0]
 	TestUtil.check(gate.closed, "the gate is closed after the sabotage")
+	trial.player.hp = 0   # dead Nara can't win
 	trial.player.global_position = trial.arena.cell_center(trial.arena.cells["E"][0])
+	await TestUtil.frames(self, 2)
+	TestUtil.check(not trial.finished, "a dead Nara on the stairs doesn't win")
+	trial.player.hp = 3
 	await TestUtil.frames(self, 2)
 	TestUtil.check(trial.finished, "reaching the stairs finishes the maze")
 	TestUtil.check(game.index == 1, "the game moves on after the maze (index %d)" % game.index)
-	quit(TestUtil.fails)
+	TestUtil.done(self)
