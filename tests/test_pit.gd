@@ -88,5 +88,5 @@ func _initialize() -> void:
 
 	# Title and ending screens load.
 	TestUtil.check(load("res://scenes/title.tscn") != null, "title scene exists")
-	TestUtil.check(load("res://scenes/to_be_continued.tscn") != null, "to-be-continued scene exists")
+	TestUtil.check(load("res://scenes/credits.tscn") != null, "credits scene exists")
 	quit(TestUtil.fails)
