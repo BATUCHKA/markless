@@ -185,3 +185,17 @@ Priority if time runs short: finale + prologue + Trial 3 > Trial 1 > Trial 2 pol
 The teacher grades the **process**, not a finished game. Build scope is **Stage 1 only**:
 title → prologue → Trial 1 (The Pit) → "To be continued". Trials 2–3, finale and credits
 remain in this design as the documented next steps.
+
+## 11. Scope change 2 (2026-12-03, later)
+
+The student gave full permission to build the **whole game** (all chapters, finale, credits).
+- **Art:** switched to **0x72 DungeonTileset II** (CC0, hand-drawn, no AI) — the Ninja Adventure
+  desert look was rejected as "lame". The trials now take place in the **catacombs under the
+  colosseum** (story unchanged). Casting: Nara = knight_f (Darius's armour = the mask),
+  unmasked Nara = elf_f, Seren = wizzard_f, Ibra = wizzard_m, Cassian = dwarf_m,
+  Emperor Ozan = necromancer, Trial 1 enemies = imps, Trial 2 hunters = orc warriors.
+- **Language:** all in-game text is **Mongolian** (Cyrillic). Press Start 2P covers Ө and Ү.
+- Title: **ТАМГАГҮЙ** ("Markless").
+- Trial 2 "sinking sand" becomes **open pits** (hole tiles) — same rule: lure a hunter onto one.
+- Trial 3 "oil jars" become **fire flasks** (flask_big_red) — same rule.
+- Cassian: 3 phases × 2 hits (design said 3 hits per phase — cut to 2 for the "forgiving" goal).
