@@ -20,7 +20,8 @@ window/stretch/mode="canvas_items"
 
 [gui]
 
-theme/custom_font="res://assets/ui/NormalFont.ttf"
+theme/custom_font="res://assets/ui/PressStart2P.ttf"
+theme/default_font_size=8
 
 [input]
 

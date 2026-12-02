@@ -12,3 +12,8 @@
 ## 2026-12-03 — Task 2: game flow
 - Built: `Game` autoload with the chapter list (prologue → Pit → to be continued), next/restart.
 - Problem: a test hung forever when a script failed to load (quit() never ran) → added `tests/run.sh` with `--quit-after` and FAIL/ERROR detection.
+
+## 2026-12-03 — Task 3: dialogue + prologue
+- Built: dialogue box (portrait, name, typewriter text), all story text in `story.gd`, story scene that plays the prologue then continues.
+- Problem: the asset pack's font rendered with 1-pixel spaces and an `i` that looked like `:` → switched to Press Start 2P (OFL pixel font).
+- Problem: first press of Space skipped lines unseen → now first press finishes the text, second press goes on (tested).
