@@ -10,7 +10,7 @@ func _initialize() -> void:
 	box.finished.connect(func(): finished_count += 1)
 	box.play([
 		{"who": "Ибра", "text": "Зүгээр л домог, хүүхэд минь."},
-		{"who": "Нара", "text": "Тэгвэл яагаад ярьдаг юм бэ?"},
+		{"who": "Исет", "text": "Тэгвэл яагаад ярьдаг юм бэ?"},
 	])
 	TestUtil.check(box.is_typing(), "text types out letter by letter")
 	box.skip_or_advance()

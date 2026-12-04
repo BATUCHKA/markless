@@ -1,7 +1,7 @@
 # ТАМГАГҮЙ (Markless)
 
 A short top-down pixel game made in Godot 4 as a final project.
-Nara, a servant with no magic mark, enters a deadly noble trial in a dead heir's armour —
+Iset, a servant with no magic mark, enters a deadly noble trial in a dead heir's armour —
 and wins three trials **without ever attacking**, only by luring, hiding and turning
 her enemies' power against them.
 
