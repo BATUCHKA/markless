@@ -13,6 +13,7 @@ var dir := Vector2.RIGHT
 var speed := 110.0
 var damage := 1
 var push := 0.0                     # knockback in px on hit (gusts)
+var hit_radius := HIT_RADIUS        # gusts are wider
 var texture: Texture2D = TEX        # 3-frame strip
 var tint := Color.WHITE
 var source: Node                    # the boss that sent it
@@ -59,7 +60,7 @@ func _physics_process(delta: float) -> void:
 			boss.stun()
 			queue_free()
 		return
-	var player := _near("player", HIT_RADIUS)
+	var player := _near("player", hit_radius)
 	if player:
 		if damage > 0:
 			player.hurt(damage)

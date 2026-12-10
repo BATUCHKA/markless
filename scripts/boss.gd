@@ -137,6 +137,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _busy_left > 0.0:
 		_busy_left -= delta
+		_during_attack(_current_attack, delta)
 		if _busy_left <= 0.0:
 			_attack_finished()
 		return
@@ -190,6 +191,10 @@ func _animate(delta: float) -> void:
 	var moving := velocity.length() > 1.0
 	_anim += delta * (10.0 if moving else 6.0)
 	sprite.frame = (4 if moving else 0) + int(_anim) % 4
+
+## Override: called every physics frame while `attack` is still running.
+func _during_attack(_attack: String, _delta: float) -> void:
+	pass
 
 ## Override: move between attacks.
 func _move(_delta: float) -> void:
