@@ -34,7 +34,7 @@ func _initialize() -> void:
 	var all := {}
 	all.merge(Story.SCENES)
 	all.merge(Story.BARKS)
-	for key in ["prologue", "camp1", "camp2", "finale_reveal", "finale_truth", "epilogue"]:
+	for key in ["prologue", "camp1", "camp2", "camp3", "finale_reveal", "finale_truth", "epilogue"]:
 		TestUtil.check(Story.SCENES.has(key) and Story.SCENES[key].size() > 0, "story scene '%s' has lines" % key)
 	for key in ["sand_start", "sand_win", "wind_start", "wind_win",
 			"ring_start", "ring_win"]:
