@@ -1,6 +1,6 @@
 class_name Cast
 ## Who is who: speaker name -> portrait and body sprite (0x72 DungeonTileset II).
-## "" means narration (no portrait). "Исет?" is Nara without the helmet.
+## "" means narration (no portrait). "Исет?" is Iset without the helmet.
 
 const D := "res://assets/dungeon/"
 

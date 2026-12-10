@@ -2,7 +2,6 @@ extends Node
 ## Autoload "Sfx": short sounds by name, plus one music track at a time.
 
 const SOUNDS := {
-	"throw": "res://assets/sfx/Whoosh.wav",
 	"dash": "res://assets/sfx/Whoosh2.wav",
 	"land": "res://assets/sfx/Impact.wav",
 	"hurt": "res://assets/sfx/Hit1.wav",

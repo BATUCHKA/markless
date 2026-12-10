@@ -1,5 +1,5 @@
 extends Node2D
-## Finale — Unmasked. Nara's helmet breaks, Cassian sends a firestorm at her,
+## Finale — Unmasked. Iset's helmet breaks, Cassian sends a firestorm at her,
 ## and she holds E to pull the fire into herself and throw it at the sky.
 ## There is no way to fail: the storm stops just before her and waits.
 
@@ -57,7 +57,7 @@ func _ready() -> void:
 		await $DialogueBox.finished
 		_start_storm()
 
-## A ring of fire closes in around Nara.
+## A ring of fire closes in around Iset.
 func _start_storm() -> void:
 	holding_phase = true
 	Sfx.play("fire")
@@ -98,7 +98,7 @@ func _process(delta: float) -> void:
 			flames[i].frame = int(anim * 12.0 + i) % 3
 		nara_sprite.modulate = Color(1, 1, 1).lerp(Color(1, 0.7, 0.3), power)
 
-## The fire goes into Nara, then straight up into the sky.
+## The fire goes into Iset, then straight up into the sky.
 func _release() -> void:
 	released = true
 	holding_phase = false

@@ -2,8 +2,8 @@
 
 A short top-down pixel game made in Godot 4 as a final project.
 Iset, a servant with no magic mark, enters a deadly noble trial in a dead heir's armour —
-and wins three trials **without ever attacking**, only by luring, hiding and turning
-her enemies' power against them.
+and wins three duels against element-wielding nobles **without a weapon**: she strikes the points
+where their power flows, and each win lets her absorb that element.
 
 ## Run it
 Open the folder in **Godot 4.7** and press **F5** (or `Godot --path .`).
@@ -13,23 +13,26 @@ Open the folder in **Godot 4.7** and press **F5** (or `Godot --path .`).
 |---|---|---|
 | WASD / arrows | move | алхах |
 | Space | dash · next line | зугтах · дараагийн мөр |
-| Left mouse | throw a stone | чулуу шидэх |
-| E | lever · kick flask · (finale) hold | хөшүүрэг · лонх өшиглөх · (төгсгөл) дараад барих |
+| J | strike a glowing point | цэг цохих |
+| J K L I | the key test that appears | гарч ирсэн товчийг дарах |
+| Q | sand wall (after Trial 1) | элсэн хана |
+| E | wind push (after Trial 2) · (finale) hold | салхиар түлхэх · (төгсгөл) дараад барих |
 | Esc | pause (R restart, **N next chapter**, Q title) | зогсоох |
 
 **Demo tip:** press Esc → N to jump to the next chapter.
 
 ## Chapters
-Prologue → Trial 1 *The Pit* (imps, spikes, pen) → camp → Trial 2 *The Dark Maze* (stealth, hunters,
-Cassian's sabotage) → camp → Trial 3 *The Ring* (Cassian boss, fire flasks) → Finale *Unmasked* →
-epilogue → credits.
+Prologue → Trial 1 duel vs the **Sand noble** (absorb sand) → camp → Trial 2 duel vs the **Wind noble**
+(absorb wind) → camp → Trial 3 duel vs **Cassian** (fire) → Finale *Unmasked* → epilogue → credits.
 
 ## Process (for the teacher)
 - Idea, research and originality check: `docs/research.md`
 - Design: `docs/superpowers/specs/2026-12-03-markless-design.md`
 - Plan: `docs/superpowers/plans/2026-12-03-markless.md`
+- Redesign (elemental duels): `docs/superpowers/specs/2026-12-11-elemental-duels-design.md`,
+  `docs/superpowers/plans/2026-12-11-elemental-duels.md`
 - Devlog (every step, every bug): `docs/devlog.md`
-- Tests: `tests/run_all.sh` · playtest bot: `tools/bot_ring.gd`
+- Tests: `tests/run_all.sh`
 - Git history: one commit per step.
 
 ## Credits

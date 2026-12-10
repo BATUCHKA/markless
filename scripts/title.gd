@@ -1,5 +1,5 @@
 extends Node2D
-## Title screen: the arena in the dark, Nara alone in the middle. Space / Enter / click starts.
+## Title screen: the arena in the dark, Iset alone in the middle. Space / Enter / click starts.
 
 const ROOM := [
 	"####################",

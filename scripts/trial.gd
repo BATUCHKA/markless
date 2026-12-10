@@ -1,6 +1,6 @@
 class_name Trial
 extends Node2D
-## What every trial has: an arena from an ASCII map, Nara, the HUD, dialogue,
+## What every trial has: an arena from an ASCII map, Iset, the HUD, dialogue,
 ## and "die -> restart this trial". Each trial script extends this one.
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
