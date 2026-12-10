@@ -125,6 +125,50 @@ func _initialize() -> void:
 		c.prompt.press(k)
 	TestUtil.check(c_def[0] == 1, "a boss that does not absorb is defeated at once")
 	TestUtil.check(Engine.time_scale == 1.0, "time runs normally after the duel")
+
+	# Final review fixes.
+	game.duel_points = 3   # restarted (pause R / died) after the last point, before Game.next()
+	var done_boss := _boss()
+	var done_def := [0]
+	done_boss.defeated.connect(func(): done_def[0] += 1)
+	await TestUtil.frames(self, 3)
+	TestUtil.check(done_def[0] == 1 and done_boss.beaten, "a duel restarted with all points closed ends at once (I1)")
+	done_boss.queue_free()
+
+	game.duel_points = 0
+	var b2 := _boss()
+	await process_frame
+	b2.set_physics_process(false)
+	b2.global_position = arena.cell_center(Vector2i(10, 1))
+	player.hp = 3
+	player.invulnerable_time = 0.0
+	player.global_position = arena.cell_center(Vector2i(9, 1))
+	b2.open_window()
+	b2.try_strike(player)
+	player.invulnerable_time = 0.5   # e.g. she dashed during the prompt
+	b2.prompt.press("K" if b2.prompt.sequence[0] != "K" else "J")
+	TestUtil.check(player.hp == 2, "a failed strike costs a heart even right after a dash (M1, hp %d)" % player.hp)
+
+	b2.open_window()
+	player.global_position = arena.cell_center(Vector2i(9, 1))
+	b2.try_strike(player)
+	player.invulnerable_time = 0.0
+	player.hurt(5)
+	TestUtil.check(not b2.prompt.active and Engine.time_scale == 1.0, "dying mid-prompt ends the prompt and the slow motion (I2)")
+
+	game.duel_points = 0
+	var b3 := _boss()
+	await process_frame
+	b3.set_physics_process(false)
+	player.hp = 3
+	b3.global_position = arena.cell_center(Vector2i(10, 3))
+	player.global_position = arena.cell_center(Vector2i(9, 3))
+	b3._current_attack = "a"
+	b3._busy_left = 5.0
+	b3.stun()
+	b3.try_strike(player)
+	b3.prompt.press(b3.prompt.sequence[0])
+	TestUtil.check(b3.is_blocked("a") and b3._busy_left <= 0.0 and b3._current_attack == "", "closing a point cuts off that attack if it is still running (M3)")
 	TestUtil.done(self)
 
 func _boss() -> TestBoss:

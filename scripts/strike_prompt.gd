@@ -84,6 +84,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		press(key)
 
+## Stops the test without a result (Iset died mid-prompt).
+func cancel() -> void:
+	if not active:
+		return
+	active = false
+	Engine.time_scale = 1.0
+	_layer.visible = false
+
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 

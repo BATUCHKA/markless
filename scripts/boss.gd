@@ -47,6 +47,10 @@ func _ready() -> void:
 	add_child(prompt)
 	prompt.succeeded.connect(_on_strike_succeeded)
 	prompt.failed.connect(_on_strike_failed)
+	if points_closed >= POINTS:
+		# Restarted after the last point but before the next chapter: the duel is already won.
+		beaten = true
+		defeated.emit.call_deferred()
 
 func is_blocked(attack: String) -> bool:
 	var i := attack_order.find(attack)
@@ -80,6 +84,8 @@ func try_strike(player: Node2D) -> bool:
 	if player.global_position.distance_to(global_position) > player.STRIKE_RANGE:
 		return false
 	_striker = player
+	if player.has_signal("died") and not player.died.is_connected(prompt.cancel):
+		player.died.connect(prompt.cancel)   # dying mid-test ends it (and the slow motion)
 	prompt.start(points_closed + 1, key_time)
 	return true
 
@@ -87,6 +93,11 @@ func _on_strike_succeeded() -> void:
 	points_closed += 1
 	_game().duel_points = points_closed
 	window_left = 0.0
+	if _current_attack != "" and is_blocked(_current_attack):
+		# The point fed this attack: it stops now, not when its time runs out.
+		_busy_left = 0.0
+		_current_attack = ""
+		_cooldown_left = attack_cooldown * cooldown_scale()
 	_sfx("hurt")
 	point_closed.emit(points_closed)
 	if points_closed >= POINTS:
@@ -99,6 +110,7 @@ func _on_strike_succeeded() -> void:
 func _on_strike_failed() -> void:
 	window_left = 0.0
 	if is_instance_valid(_striker):
+		_striker.invulnerable_time = 0.0   # a dash during the test does not dodge the cost
 		_striker.hurt(1)
 		var away := (_striker.global_position - global_position).normalized()
 		if away == Vector2.ZERO:
