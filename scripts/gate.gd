@@ -1,7 +1,8 @@
 extends StaticBody2D
-## Iron gate of the pen. Closed = solid block, open = nothing there.
+## Iron gate of the pen. Closed = solid bars, open = raised gate you can walk under.
 
-const WALL_TEX := preload("res://assets/dungeon/wall_mid.png")   # closed gate = brick wall
+const CLOSED_TEX := preload("res://assets/dungeon/gate_closed.png")
+const OPEN_TEX := preload("res://assets/dungeon/gate_open.png")
 
 var closed := false
 
@@ -15,12 +16,11 @@ func _ready() -> void:
 	add_child(shape)
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
-	sprite.texture = WALL_TEX
-	sprite.modulate = Color(1, 0.8, 0.75)
+	sprite.texture = CLOSED_TEX
 	add_child(sprite)
 	set_closed(false)
 
 func set_closed(value: bool) -> void:
 	closed = value
 	$Shape.set_deferred("disabled", not closed)
-	$Sprite.visible = closed
+	$Sprite.texture = CLOSED_TEX if closed else OPEN_TEX
