@@ -1,0 +1,75 @@
+class_name Projectile
+extends Node2D
+## A shot that flies straight: sand ball, wind blade, gust, fireball.
+## Hurts and/or pushes Iset, dies on walls and on her sand wall, and can be blown back
+## (wind push) to stun the boss that sent it.
+
+const TEX := preload("res://assets/dungeon/fireball.png")
+const HIT_RADIUS := 7.0
+const BLOCK_RADIUS := 10.0
+
+var arena: Arena
+var dir := Vector2.RIGHT
+var speed := 110.0
+var damage := 1
+var push := 0.0                     # knockback in px on hit (gusts)
+var texture: Texture2D = TEX        # 3-frame strip
+var tint := Color.WHITE
+var source: Node                    # the boss that sent it
+var stun_source_on_block := false   # gusts: blocked by a sand wall -> the sender is stunned
+var reflected := false
+
+var sprite := Sprite2D.new()
+var anim := 0.0
+
+func _ready() -> void:
+	add_to_group("projectiles")
+	sprite.texture = texture
+	sprite.hframes = 3
+	sprite.modulate = tint
+	sprite.z_index = 4
+	add_child(sprite)
+
+func launch(from: Vector2, direction: Vector2) -> void:
+	global_position = from
+	dir = direction.normalized()
+	sprite.flip_h = dir.x < 0.0
+
+## Wind push: fly back the way it came. A reflected shot only harms bosses (by stunning them).
+func reflect() -> void:
+	dir = -dir
+	reflected = true
+	sprite.flip_h = dir.x < 0.0
+
+func _physics_process(delta: float) -> void:
+	global_position += dir * speed * delta
+	anim += delta * 12.0
+	sprite.frame = int(anim) % 3
+	if arena == null or arena.blocks_sight(global_position):
+		queue_free()
+		return
+	if _near("sand_walls", BLOCK_RADIUS):
+		if stun_source_on_block and is_instance_valid(source):
+			source.stun()
+		queue_free()
+		return
+	if reflected:
+		var boss := _near("bosses", BLOCK_RADIUS)
+		if boss:
+			boss.stun()
+			queue_free()
+		return
+	var player := _near("player", HIT_RADIUS)
+	if player:
+		if damage > 0:
+			player.hurt(damage)
+		if push > 0.0 and player.has_method("knock"):
+			player.knock(dir * push)
+		queue_free()
+
+## First node of `group` within `radius`, or null.
+func _near(group: String, radius: float) -> Node2D:
+	for n in get_tree().get_nodes_in_group(group):
+		if n is Node2D and n.global_position.distance_to(global_position) < radius:
+			return n
+	return null
