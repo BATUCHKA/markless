@@ -91,7 +91,17 @@ func _initialize() -> void:
 			saw_window = true
 			break
 	TestUtil.check(boss.performed.size() >= 1, "the boss attacks on its own (%s)" % [boss.performed])
-	TestUtil.check(saw_window and boss.performed.has("c"), "its big attack opens a window")
+	TestUtil.check(saw_window, "an attack opens a window")
+	TestUtil.check(boss.performed.size() == 1 and not boss.performed.has("c"), "even a small attack (not the big one) leaves the mage open")
+	TestUtil.check(boss.window_left <= Boss.SMALL_WINDOW + 0.05, "after a small attack the window is shorter")
+	# Walking up to an open mage starts the key test by itself.
+	player.global_position = boss.global_position + Vector2(player.STRIKE_RANGE - 4.0, 0)
+	await physics_frame
+	await physics_frame
+	TestUtil.check(boss.prompt.active, "coming close to an open mage starts the key test (no J needed)")
+	boss.prompt.cancel()
+	boss.window_left = 0.0
+	player.global_position = arena.cell_center(Vector2i(15, 2))
 	boss.set_physics_process(false)
 	TestUtil.check(boss.performed.size() >= 1 and not boss.performed.has("") , "never performs an empty attack")
 

@@ -42,10 +42,12 @@ func _ready() -> void:
 	arena.build(PackedStringArray(MAP))
 	nara_sprite.texture = load("res://assets/dungeon/nara_free.png")
 	nara_sprite.hframes = 8
+	Fx.fit(nara_sprite)
 	nara_sprite.position = Vector2(160, 92)
 	world.add_child(nara_sprite)
 	cassian_sprite.texture = load("res://assets/dungeon/cassian.png")
 	cassian_sprite.hframes = 8
+	Fx.fit(cassian_sprite)
 	cassian_sprite.position = Vector2(160, 40)
 	cassian_sprite.flip_h = true
 	world.add_child(cassian_sprite)

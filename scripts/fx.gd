@@ -25,6 +25,14 @@ static func spawn(parent: Node, file: String, frames: int, pos: Vector2, life: f
 	tw.tween_callback(s.queue_free)
 	return s
 
+## Character art may be drawn at 2x (48 px wide frames) for more detail: draw it at half size,
+## so every character keeps the same on-screen size (the window shows the extra detail).
+static func fit(sprite: Sprite2D) -> void:
+	if sprite == null or sprite.texture == null:
+		return
+	var frame_w := sprite.texture.get_width() / float(maxi(sprite.hframes, 1))
+	sprite.scale = Vector2.ONE * (0.5 if frame_w >= 40.0 else 1.0)
+
 ## A looping strip: frame for time `t` at `fps`.
 static func loop_frame(frames: int, t: float, fps := 8.0) -> int:
 	return int(t * fps) % frames

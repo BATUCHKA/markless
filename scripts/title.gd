@@ -25,7 +25,8 @@ func _ready() -> void:
 	arena.build(PackedStringArray(ROOM))
 	nara.texture = load("res://assets/dungeon/nara.png")
 	nara.hframes = 8
-	nara.scale = Vector2(3, 3)
+	Fx.fit(nara)
+	nara.scale *= 3.0   # after Fx.fit (2x art is drawn at half size)
 	nara.position = Vector2(160, 112)
 	add_child(nara)
 

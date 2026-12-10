@@ -51,6 +51,7 @@ func _place_actors(lines: Array) -> void:
 		var s := Sprite2D.new()
 		s.texture = load(Cast.BODIES[who_list[i]])
 		s.hframes = 8
+		Fx.fit(s)
 		var x := 160.0 + (i - (who_list.size() - 1) / 2.0) * 48.0
 		s.position = Vector2(x, 74)
 		s.flip_h = x > 160.0

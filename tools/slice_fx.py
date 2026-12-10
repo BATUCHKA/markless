@@ -10,6 +10,12 @@ grid. For every sheet we
 
 Usage:
     python3 -I tools/slice_fx.py <art_in_dir> [out_dir=assets/dungeon] [--contact <contact.png>] [--ref <dir>]
+                                 [--scale N]
+
+--scale N (default 1): cut the CHARACTER strips at N times the resolution (frames N times as wide
+and tall, the source shrunk N times less, about 32 colours instead of 24); the game draws them at
+scale 1/N. With N > 1 effects (fx_*) and UI (ui_*) are skipped (not written at all), so they
+stay as they are. N=1 gives exactly the old output, effects and UI included.
 
 --ref: where nara.png / cassian.png are read from to match scales (default: out_dir).
 
@@ -427,11 +433,20 @@ def ref_height(path: Path, fw: int) -> float:
     return float(np.median(hs))
 
 
-def build(src: Path, ref_dir: Path):
+def ref_height_scaled(path: Path, frame_h: int, n: int) -> float:
+    """ref_height() of an 8-frame strip whatever resolution it was cut at, given for --scale n.
+    The ref's own scale is read from its height (frame_h at scale 1)."""
+    img = Image.open(path)
+    ref_n = img.height / frame_h
+    return ref_height(path, img.width // 8) * n / ref_n
+
+
+def build(src: Path, ref_dir: Path, n: int = 1):
     out = {}  # name -> (strip array, colours, outline?, frame width, frame count)
+    char_colours = 24 if n == 1 else 32
 
     def char(name, strip):
-        out[name] = (strip, 24, True)
+        out[name] = (strip, char_colours, True)
 
     def fx(name, strip, colours=20, ol=False):
         out[name] = (strip, colours, ol)
@@ -443,41 +458,42 @@ def build(src: Path, ref_dir: Path):
     s2 = Sheet(rgba, fg, 8, "b01_2")
     for r, name, attack_row in ((4, "noble_sand", 0), (5, "noble_wind", 1)):
         base = s1.row_frames(r, 8, main_parts)
-        target = 26.5
+        target = 26.5 * n
         scale1 = target / height_of(base[:4])
-        char(name, char_strip(base, scale1))
+        char(name, char_strip(base, scale1, fw=24 * n, fh=28 * n))
         # b01_2 draws the same body bigger: match on the standing first attack frame
         att = s2.row_frames(attack_row, 4, main_parts)
         scale2 = target / att[0][1].shape[0]
         print(f"  {name}: scale b01_1 {scale1:.4f}, b01_2 {scale2:.4f}")
         extra = {"attack": (attack_row, 4), "tired": (attack_row + 2, 4),
                  "hit": (attack_row + 4, 2), "drained": (attack_row + 6, 4)}
-        for kind, (rr, n) in extra.items():
-            crops = att if kind == "attack" else s2.row_frames(rr, n, main_parts)
-            char(f"{name}_{kind}", char_strip(crops, scale2))
+        for kind, (rr, k) in extra.items():
+            crops = att if kind == "attack" else s2.row_frames(rr, k, main_parts)
+            char(f"{name}_{kind}", char_strip(crops, scale2, fw=24 * n, fh=28 * n))
         out[f"_{name}_scales"] = (scale1, scale2)
 
     # ---- lightning noble, b02_1
     rgba, fg = load(src / "b02_1.png")
     s = Sheet(rgba, fg, 6, "b02_1")
     idle = s.row_frames(0, 8, main_parts)
-    scale = 26.5 / height_of(idle[:4])
+    scale = 26.5 * n / height_of(idle[:4])
     print(f"  noble_lightning: scale {scale:.4f}")
-    char("noble_lightning", char_strip(idle, scale))
-    for r, kind, n in ((1, "attack", 4), (2, "tired", 4), (3, "hit", 2), (4, "drained", 4),
+    char("noble_lightning", char_strip(idle, scale, fw=24 * n, fh=28 * n))
+    for r, kind, k in ((1, "attack", 4), (2, "tired", 4), (3, "hit", 2), (4, "drained", 4),
                        (5, "blink", 4)):
         part = None if kind == "blink" else main_parts  # blink frames are mostly bolt
-        char(f"noble_lightning_{kind}", char_strip(s.row_frames(r, n, part), scale))
+        char(f"noble_lightning_{kind}", char_strip(s.row_frames(r, k, part), scale, fw=24 * n, fh=28 * n))
 
     # ---- helmeted girl blinking + absorb sparks (delivered as b02_3.png); scale matched to nara.png
-    nara_h = ref_height(ref_dir / "nara.png", 24)
+    nara_h = ref_height_scaled(ref_dir / "nara.png", 28, n)
     rgba, fg = load(src / "b02_3.png")
     s = Sheet(rgba, fg, 2, "b02_3")
     girl = s.row_frames(0, 4)
     scale = nara_h / girl[0][1].shape[0]
     print(f"  nara_blink: nara.png idle height {nara_h}, scale {scale:.4f}")
-    char("nara_blink", char_strip(girl, scale))
-    fx("fx_absorb_spark", fx_strip(s, 1, 4, 8, 8), 12, False)
+    char("nara_blink", char_strip(girl, scale, fw=24 * n, fh=28 * n))
+    if n == 1:
+        fx("fx_absorb_spark", fx_strip(s, 1, 4, 8, 8), 12, False)
 
     # ---- Iset in the bronze helmet (delivered as b03_1.png): strike 6, hurt 2, dash 3, cast 4
     rgba, fg = load(src / "b03_1.png")
@@ -485,20 +501,23 @@ def build(src: Path, ref_dir: Path):
     strike = s.row_frames(0, 6, main_parts)
     scale = nara_h / strike[0][1].shape[0]
     print(f"  nara_*: scale {scale:.4f}")
-    char("nara_strike", char_strip(strike, scale))
-    for r, kind, n in ((1, "hurt", 2), (2, "dash", 3), (3, "cast", 4)):
-        char(f"nara_{kind}", char_strip(s.row_frames(r, n, main_parts), scale))
+    char("nara_strike", char_strip(strike, scale, fw=24 * n, fh=28 * n))
+    for r, kind, k in ((1, "hurt", 2), (2, "dash", 3), (3, "cast", 4)):
+        char(f"nara_{kind}", char_strip(s.row_frames(r, k, main_parts), scale, fw=24 * n, fh=28 * n))
 
     # ---- Cassian (delivered as b03_2.png): attack 4, tired 4, hit 2; scale matched to cassian.png
-    cas_h = ref_height(ref_dir / "cassian.png", 24)
+    cas_h = ref_height_scaled(ref_dir / "cassian.png", 30, n)
     rgba, fg = load(src / "b03_2.png")
     s = Sheet(rgba, fg, 3, "b03_2")
     att = s.row_frames(0, 4, main_parts)
     scale = cas_h / att[0][1].shape[0]
     print(f"  cassian_*: cassian.png idle height {cas_h}, scale {scale:.4f}")
-    char("cassian_attack", char_strip(att, scale, fh=30))
-    for r, kind, n in ((1, "tired", 4), (2, "hit", 2)):
-        char(f"cassian_{kind}", char_strip(s.row_frames(r, n, main_parts), scale, fh=30))
+    char("cassian_attack", char_strip(att, scale, fw=24 * n, fh=30 * n))
+    for r, kind, k in ((1, "tired", 4), (2, "hit", 2)):
+        char(f"cassian_{kind}", char_strip(s.row_frames(r, k, main_parts), scale, fw=24 * n, fh=30 * n))
+
+    if n != 1:  # effects and UI are only cut at scale 1
+        return out
 
     # ---- effects b01_4 (9 rows)
     rgba, fg = load(src / "b01_4.png")
@@ -585,12 +604,12 @@ SIZES = {  # name: (frame w, frame h, frames) -- checked before saving
 }
 
 
-def contact_sheet(images: dict, path: Path, zoom=4):
+def contact_sheet(images: dict, path: Path, zoom=4, scale=1):
     pad, label_h = 6, 12
     rows = []
     for name, img in images.items():
-        fw, fh, n = SIZES[name]
-        rows.append((name, img, fw))
+        fw, _, _ = SIZES[name]
+        rows.append((name, img, fw * scale))
     width = max(img.width * zoom for _, img, _ in rows) + 2 * pad
     height = sum(img.height * zoom + label_h + pad for _, img, _ in rows) + pad
     sheet = Image.new("RGBA", (width, height), (110, 80, 58, 255))
@@ -621,21 +640,29 @@ def main() -> None:
         i = args.index("--ref")
         ref = Path(args[i + 1])
         del args[i:i + 2]
+    n = 1
+    if "--scale" in args:
+        i = args.index("--scale")
+        n = int(args[i + 1])
+        del args[i:i + 2]
     src = Path(args[0])
     out_dir = Path(args[1]) if len(args) > 1 else Path("assets/dungeon")
-    result = build(src, ref or out_dir)
+    result = build(src, ref or out_dir, n)
     out_dir.mkdir(parents=True, exist_ok=True)
     saved = {}
-    for name, (fw, fh, n) in SIZES.items():
+    for name, (fw, fh, count) in SIZES.items():
+        if n != 1 and name.startswith(("fx_", "ui_")):
+            continue  # effects and UI keep their scale-1 files
+        fw, fh = fw * n, fh * n
         strip, colours, ol = result[name]
-        if strip.shape[:2] != (fh, fw * n):
-            raise SystemExit(f"{name}: got {strip.shape[1]}x{strip.shape[0]}, want {fw * n}x{fh}")
+        if strip.shape[:2] != (fh, fw * count):
+            raise SystemExit(f"{name}: got {strip.shape[1]}x{strip.shape[0]}, want {fw * count}x{fh}")
         img = finish(strip, colours, ol)
         img.save(out_dir / f"{name}.png")
         saved[name] = img
         print(f"{name}.png  {img.width}x{img.height}")
     if contact:
-        contact_sheet(saved, contact)
+        contact_sheet(saved, contact, scale=n)
         print(f"contact sheet: {contact}")
 
 

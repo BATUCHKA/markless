@@ -12,7 +12,7 @@ const DASH_TIME := 0.15
 const DASH_COOLDOWN := 1.0
 const MAX_HP := 3
 const HURT_INVULNERABLE := 0.8
-const STRIKE_RANGE := 20.0
+const STRIKE_RANGE := 28.0
 const PUSH_RANGE := 40.0
 const BLINK_DISTANCE := 48.0      # 3 tiles
 const BLINK_INVULNERABLE := 0.3
@@ -51,6 +51,7 @@ var _reel_left := 0.0
 func _ready() -> void:
 	powers = Game.powers()
 	strips = Strips.new(sprite, "nara", ["strike", "hurt", "dash", "cast", "blink"])
+	Fx.fit(sprite)
 	_stars.position = Vector2(0, -24)
 	_stars.z_index = 6
 	_stars.visible = false

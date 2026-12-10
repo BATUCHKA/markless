@@ -26,8 +26,23 @@ func spawn_player() -> void:
 	player.arena = arena
 	player.position = arena.player_start
 	world.add_child(player)
+	_add_camera()
 	player.died.connect(_on_player_died)
 	hud.bind(player)
+
+## A camera that follows Iset, kept inside the arena (big colosseum maps scroll).
+func _add_camera() -> void:
+	var cam := Camera2D.new()
+	cam.name = "Camera"
+	cam.limit_left = 0
+	cam.limit_top = 0
+	cam.limit_right = maxi(arena.rows[0].length() * Arena.TILE, 320)
+	cam.limit_bottom = maxi(arena.rows.size() * Arena.TILE + 18, 180)   # + the HUD bar
+	cam.position_smoothing_enabled = true
+	cam.position_smoothing_speed = 6.0
+	player.add_child(cam)
+	cam.make_current()
+	cam.reset_smoothing.call_deferred()   # start on her, don't glide in from the corner
 
 ## Ends the trial: plays the winning lines, then `then` (default: the next chapter).
 func win(bark: String, then: Callable = Callable()) -> void:

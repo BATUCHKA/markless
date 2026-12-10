@@ -2,7 +2,7 @@ class_name Boss
 extends CharacterBody2D
 ## A noble Iset duels. Everything the three bosses share:
 ## - 3 points, one per attack. Closing a point blocks that attack for the rest of the duel.
-## - After its big attack (or when stunned by Iset's power) the boss is open for WINDOW_TIME:
+## - After every attack (longest after its big one), or when stunned by Iset's power, the boss is open:
 ##   its next point glows, and Iset can strike (J) -> StrikePrompt key test.
 ## - Right keys: point closed, boss gets angrier. Wrong/slow: she loses a heart and is thrown back.
 ## - All points closed: the boss's power flows into Iset (absorb), then `defeated`.
@@ -15,7 +15,8 @@ signal window_opened
 signal defeated
 
 const POINTS := 3
-const WINDOW_TIME := 2.0
+const WINDOW_TIME := 2.5                  # after the big attack, or when stunned
+const SMALL_WINDOW := 1.5                 # after any other attack
 const KNOCKBACK := 40.0
 const ABSORB_TIME := 1.5
 const ANGER_PER_POINT := 0.25
@@ -59,6 +60,7 @@ func _ready() -> void:
 	var sprite := get_node_or_null("Sprite") as Sprite2D
 	if sprite:
 		strips = Strips.new(sprite, sheet, ["attack", "tired", "hit", "drained", "blink"])
+		Fx.fit(sprite)
 	_stars.position = Vector2(0, -24)
 	_stars.z_index = 6
 	_stars.visible = false
@@ -93,10 +95,10 @@ func cooldown_scale() -> float:
 	return 1.0 / (1.0 + ANGER_PER_POINT * points_closed)
 
 ## Tired after a big attack, or stunned by Iset's power: open for a strike.
-func open_window() -> void:
+func open_window(time := WINDOW_TIME) -> void:
 	if beaten:
 		return
-	window_left = WINDOW_TIME
+	window_left = time
 	window_opened.emit()
 
 func stun() -> void:
@@ -182,6 +184,7 @@ func _physics_process(delta: float) -> void:
 	if window_left > 0.0:
 		window_left = maxf(window_left - delta, 0.0)
 		velocity = Vector2.ZERO
+		_auto_strike()
 		return
 	if _busy_left > 0.0:
 		_busy_left -= delta
@@ -203,9 +206,18 @@ func _start_next_attack() -> void:
 
 func _attack_finished() -> void:
 	_cooldown_left = attack_cooldown * cooldown_scale()
-	if _current_attack == big_attack():
-		open_window()
+	# Every attack tires the mage; the big one tires him longest.
+	open_window(WINDOW_TIME if _current_attack == big_attack() else SMALL_WINDOW)
 	_current_attack = ""
+
+## Iset walks up to an open mage: the key test starts by itself (J works too).
+func _auto_strike() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null or prompt.active or player.get("hp") == 0:
+		return
+	if player.global_position.distance_to(global_position) <= player.STRIKE_RANGE and try_strike(player):
+		if player.get("strips"):
+			player.strips.play("strike", 0.45)
 
 ## The next unblocked attack, going round attack_order.
 func _next_attack() -> String:

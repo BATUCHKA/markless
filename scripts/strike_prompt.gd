@@ -31,7 +31,7 @@ var _key_tex := {}
 func _ready() -> void:
 	_layer.layer = 9
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.position = Vector2(0, 70)
+	_label.position = Vector2(0, 24)
 	_label.size = Vector2(320, 16)
 	_label.add_theme_font_size_override("font_size", 16)
 	_label.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
@@ -42,7 +42,7 @@ func _ready() -> void:
 		var t := Fx.tex("ui_key_%s.png" % k)
 		if t:
 			_key_tex[k] = t
-	_keys.position = Vector2(0, 66)
+	_keys.position = Vector2(0, 20)   # top of the screen: the camera keeps Iset in the middle
 	_keys.size = Vector2(320, 24)
 	_keys.alignment = BoxContainer.ALIGNMENT_CENTER
 	_keys.add_theme_constant_override("separation", 3)
@@ -52,7 +52,7 @@ func _ready() -> void:
 	if under and over:
 		_bar.texture_under = under
 		_bar.texture_progress = over
-		_bar.position = Vector2(160 - under.get_width() / 2.0, 92)
+		_bar.position = Vector2(160 - under.get_width() / 2.0, 46)
 		_bar.max_value = 1.0
 		_bar.step = 0.0
 		_layer.add_child(_bar)

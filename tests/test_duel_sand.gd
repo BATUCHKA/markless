@@ -16,6 +16,10 @@ func _initialize() -> void:
 	TestUtil.check(player != null and boss != null and boss.is_in_group("bosses"), "the sand duel spawns Iset and the sand noble")
 	TestUtil.check(boss.key_time == 1.0 and boss.attack_order == ["shot", "spikes", "storm"], "sand noble: 1.0 s keys, points shot -> spikes -> storm")
 	TestUtil.check(trial.hud.get_node("Objective").text == "Цэг: 0/3", "objective shows the points")
+	TestUtil.check(trial.arena.rows[0].length() * Arena.TILE > 320 and trial.arena.rows.size() * Arena.TILE > 180, "the duel arena is bigger than the screen (colosseum)")
+	var cam := player.get_node_or_null("Camera") as Camera2D
+	TestUtil.check(cam != null and cam.enabled, "the camera follows Iset")
+	TestUtil.check(cam.limit_right == trial.arena.rows[0].length() * Arena.TILE and cam.limit_bottom >= trial.arena.rows.size() * Arena.TILE, "the camera stays inside the arena")
 	boss.set_physics_process(false)
 	player.set_physics_process(false)
 
