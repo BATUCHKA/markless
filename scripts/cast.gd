@@ -8,7 +8,6 @@ const PORTRAITS := {
 	"": "",
 	"Исет": D + "portrait_nara.png",
 	"Исет?": D + "portrait_nara_free.png",
-	"Нора": D + "portrait_seren.png",
 	"Ибра": D + "portrait_ibra.png",
 	"Кассиан": D + "portrait_cassian.png",
 	"Озан хаан": D + "portrait_ozan.png",
@@ -21,7 +20,6 @@ const PORTRAITS := {
 const BODIES := {
 	"Исет": D + "nara.png",
 	"Исет?": D + "nara_free.png",
-	"Нора": D + "seren.png",
 	"Ибра": D + "ibra.png",
 	"Кассиан": D + "cassian.png",
 	"Озан хаан": D + "ozan.png",
