@@ -1,0 +1,134 @@
+extends SceneTree
+## Run: tests/run.sh tests/test_boss.gd
+## The shared boss: points, open windows, the strike test, anger, absorbing, persistence.
+
+const SMALL := [
+	"####################",
+	"#..................#",
+	"#..................#",
+	"#..................#",
+	"####################",
+]
+
+class TestBoss extends Boss:
+	var performed: Array[String] = []
+	func _init() -> void:
+		attack_order = ["a", "b", "c"]
+		strength = ["c", "b", "a"]
+		key_time = 1.0
+		attack_cooldown = 0.2
+	func _perform(attack: String) -> float:
+		performed.append(attack)
+		return 0.1
+
+var arena
+var world: Node2D
+var player
+var defeated := 0
+
+func _initialize() -> void:
+	var game = root.get_node("Game")
+	game.dry_run = true
+	game.duel_points = 0
+	world = Node2D.new()
+	root.add_child(world)
+	arena = load("res://scripts/arena.gd").new()
+	world.add_child(arena)
+	arena.build(PackedStringArray(SMALL))
+	player = load("res://scenes/player.tscn").instantiate()
+	player.arena = arena
+	world.add_child(player)
+	var boss := _boss()
+	await process_frame
+	player.set_physics_process(false)
+	boss.set_physics_process(false)
+	player.global_position = arena.cell_center(Vector2i(5, 2))
+	boss.global_position = arena.cell_center(Vector2i(6, 2))
+
+	TestUtil.check(not boss.try_strike(player) and player.hp == 3, "strike outside a window does nothing")
+	boss.open_window()
+	player.global_position = arena.cell_center(Vector2i(2, 2))
+	TestUtil.check(not boss.try_strike(player), "strike too far away does nothing")
+	player.global_position = arena.cell_center(Vector2i(5, 2))
+
+	TestUtil.check(boss.try_strike(player) and boss.prompt.sequence.size() == 1, "first point needs 1 key")
+	boss.prompt.press(boss.prompt.sequence[0])
+	TestUtil.check(boss.points_closed == 1 and game.duel_points == 1 and boss.is_blocked("a"), "a right key closes point 1 and blocks attack a")
+	TestUtil.check(boss.window_left == 0.0, "the window ends after a closed point")
+	TestUtil.check(boss.cooldown_scale() < 1.0, "angrier after each point")
+
+	boss.open_window()
+	boss.try_strike(player)
+	TestUtil.check(boss.prompt.sequence.size() == 2, "second point needs 2 keys")
+	var dist_before: float = player.global_position.distance_to(boss.global_position)
+	boss.prompt.press("K" if boss.prompt.sequence[0] != "K" else "J")
+	TestUtil.check(player.hp == 2, "a failed strike costs a heart (hp %d)" % player.hp)
+	TestUtil.check(player.global_position.distance_to(boss.global_position) > dist_before, "a failed strike pushes her away")
+	TestUtil.check(boss.window_left == 0.0 and boss.points_closed == 1, "a failed strike ends the window, closes nothing")
+
+	TestUtil.check(boss.big_attack() == "c", "big attack is the strongest still unblocked")
+	boss.stun()
+	TestUtil.check(is_equal_approx(boss.window_left, Boss.WINDOW_TIME), "stun opens a window")
+	boss.window_left = 0.0
+
+	# Closed points survive a restart of the same duel.
+	game.duel_points = 2
+	var again := _boss()
+	await process_frame
+	TestUtil.check(again.points_closed == 2 and again.is_blocked("b"), "closed points survive a restart")
+	TestUtil.check(again.big_attack() == "c", "big attack skips blocked ones")
+	again.queue_free()
+
+	# The boss attacks on its own; its big attack opens a window.
+	boss.points_closed = 0
+	boss.set_physics_process(true)
+	player.global_position = arena.cell_center(Vector2i(15, 2))
+	var saw_window := false
+	for i in 120:
+		await physics_frame
+		if boss.window_left > 0.0:
+			saw_window = true
+			break
+	TestUtil.check(boss.performed.size() >= 1, "the boss attacks on its own (%s)" % [boss.performed])
+	TestUtil.check(saw_window and boss.performed.has("c"), "its big attack opens a window")
+	boss.set_physics_process(false)
+	TestUtil.check(boss.performed.size() >= 1 and not boss.performed.has("") , "never performs an empty attack")
+
+	# Third point -> absorb -> defeated.
+	boss.points_closed = 2
+	boss.defeated.connect(func(): defeated += 1)
+	boss.open_window()
+	player.global_position = arena.cell_center(Vector2i(5, 2))
+	boss.try_strike(player)
+	TestUtil.check(boss.prompt.sequence.size() == 3, "third point needs 3 keys")
+	for k in boss.prompt.sequence.duplicate():
+		boss.prompt.press(k)
+	TestUtil.check(boss.beaten and defeated == 0, "the absorb plays before defeated")
+	await create_timer(Boss.ABSORB_TIME + 0.2).timeout
+	TestUtil.check(defeated == 1, "third point -> defeated after the absorb")
+	boss.open_window()
+	TestUtil.check(boss.window_left == 0.0 and not boss.try_strike(player), "a beaten boss opens no windows")
+
+	# A boss that does not absorb (Cassian) is defeated at once.
+	game.duel_points = 2
+	var c := _boss()
+	c.absorbs = false
+	var c_def := [0]
+	c.defeated.connect(func(): c_def[0] += 1)
+	await process_frame
+	c.set_physics_process(false)
+	c.global_position = arena.cell_center(Vector2i(6, 3))
+	player.global_position = arena.cell_center(Vector2i(5, 3))
+	c.open_window()
+	c.try_strike(player)
+	for k in c.prompt.sequence.duplicate():
+		c.prompt.press(k)
+	TestUtil.check(c_def[0] == 1, "a boss that does not absorb is defeated at once")
+	TestUtil.check(Engine.time_scale == 1.0, "time runs normally after the duel")
+	TestUtil.done(self)
+
+func _boss() -> TestBoss:
+	var b := TestBoss.new()
+	b.arena = arena
+	world.add_child(b)
+	return b

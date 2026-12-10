@@ -1,0 +1,184 @@
+class_name Boss
+extends CharacterBody2D
+## A noble Iset duels. Everything the three bosses share:
+## - 3 points, one per attack. Closing a point blocks that attack for the rest of the duel.
+## - After its big attack (or when stunned by Iset's power) the boss is open for WINDOW_TIME:
+##   its next point glows, and Iset can strike (J) -> StrikePrompt key test.
+## - Right keys: point closed, boss gets angrier. Wrong/slow: she loses a heart and is thrown back.
+## - All points closed: the boss's power flows into Iset (absorb), then `defeated`.
+## Closed points are kept on Game.duel_points, so dying does not undo them.
+## Subclasses set the per-boss values and override _perform() (and _move()).
+
+signal point_closed(points: int)
+signal strike_failed
+signal window_opened
+signal defeated
+
+const POINTS := 3
+const WINDOW_TIME := 2.0
+const KNOCKBACK := 40.0
+const ABSORB_TIME := 1.5
+const ANGER_PER_POINT := 0.25
+
+# --- per boss (set by subclasses) ---
+var key_time := 1.0                       # seconds per key in the strike test
+var absorbs := true                       # Cassian: false (his fire goes to the finale)
+var colour := Color.WHITE                 # the element's colour (glow, absorb)
+var attack_order: Array[String] = []      # point i blocks attack_order[i]
+var strength: Array[String] = []          # strongest first; the strongest unblocked one is the big attack
+var attack_cooldown := 1.6                # seconds between attacks before anger
+
+var arena: Arena
+var points_closed := 0
+var window_left := 0.0
+var beaten := false
+var prompt := StrikePrompt.new()
+
+var _cooldown_left := 1.0
+var _busy_left := 0.0                     # current attack still running
+var _current_attack := ""
+var _rotation := 0
+var _striker: Node2D = null
+
+func _ready() -> void:
+	add_to_group("bosses")
+	points_closed = _game().duel_points
+	add_child(prompt)
+	prompt.succeeded.connect(_on_strike_succeeded)
+	prompt.failed.connect(_on_strike_failed)
+
+func is_blocked(attack: String) -> bool:
+	var i := attack_order.find(attack)
+	return i >= 0 and i < points_closed
+
+## The strongest attack that is not blocked yet ("" when all are).
+func big_attack() -> String:
+	for a in strength:
+		if not is_blocked(a):
+			return a
+	return ""
+
+## Each closed point makes the boss faster: cooldowns are multiplied by this.
+func cooldown_scale() -> float:
+	return 1.0 / (1.0 + ANGER_PER_POINT * points_closed)
+
+## Tired after a big attack, or stunned by Iset's power: open for a strike.
+func open_window() -> void:
+	if beaten:
+		return
+	window_left = WINDOW_TIME
+	window_opened.emit()
+
+func stun() -> void:
+	open_window()
+
+## Iset pressed strike next to the boss. True if the key test started.
+func try_strike(player: Node2D) -> bool:
+	if beaten or prompt.active or window_left <= 0.0:
+		return false
+	if player.global_position.distance_to(global_position) > player.STRIKE_RANGE:
+		return false
+	_striker = player
+	prompt.start(points_closed + 1, key_time)
+	return true
+
+func _on_strike_succeeded() -> void:
+	points_closed += 1
+	_game().duel_points = points_closed
+	window_left = 0.0
+	_sfx("hurt")
+	point_closed.emit(points_closed)
+	if points_closed >= POINTS:
+		beaten = true
+		if absorbs:
+			_absorb()
+		else:
+			defeated.emit()
+
+func _on_strike_failed() -> void:
+	window_left = 0.0
+	if is_instance_valid(_striker):
+		_striker.hurt(1)
+		var away := (_striker.global_position - global_position).normalized()
+		if away == Vector2.ZERO:
+			away = Vector2.DOWN
+		_striker.knock(away * KNOCKBACK)
+	strike_failed.emit()
+
+## The boss's colour flows into Iset, then the duel is won.
+func _absorb() -> void:
+	var target: Node2D = _striker if is_instance_valid(_striker) else null
+	if target:
+		for i in 8:
+			var dot := Sprite2D.new()
+			dot.texture = Projectile.TEX
+			dot.hframes = 3
+			dot.modulate = colour
+			dot.z_index = 6
+			get_parent().add_child(dot)
+			dot.global_position = global_position + Vector2.from_angle(TAU * i / 8.0) * 12.0
+			var tw := dot.create_tween()
+			tw.tween_interval(0.08 * i)
+			tw.tween_property(dot, "global_position", target.global_position, 0.6)
+			tw.tween_callback(dot.queue_free)
+	_sfx("power")
+	await get_tree().create_timer(ABSORB_TIME).timeout
+	defeated.emit()
+
+func _physics_process(delta: float) -> void:
+	var sprite := get_node_or_null("Sprite") as Sprite2D
+	if sprite:
+		sprite.modulate = colour.lightened(0.5) if window_left > 0.0 else Color.WHITE
+	if beaten or prompt.active:
+		velocity = Vector2.ZERO
+		return
+	if window_left > 0.0:
+		window_left = maxf(window_left - delta, 0.0)
+		velocity = Vector2.ZERO
+		return
+	if _busy_left > 0.0:
+		_busy_left -= delta
+		if _busy_left <= 0.0:
+			_attack_finished()
+		return
+	_move(delta)
+	_cooldown_left -= delta
+	if _cooldown_left <= 0.0:
+		_start_next_attack()
+
+func _start_next_attack() -> void:
+	var attack := _next_attack()
+	if attack == "":
+		return
+	_current_attack = attack
+	_busy_left = maxf(_perform(attack), 0.01)
+
+func _attack_finished() -> void:
+	_cooldown_left = attack_cooldown * cooldown_scale()
+	if _current_attack == big_attack():
+		open_window()
+	_current_attack = ""
+
+## The next unblocked attack, going round attack_order.
+func _next_attack() -> String:
+	for i in attack_order.size():
+		var a := attack_order[(_rotation + i) % attack_order.size()]
+		if not is_blocked(a):
+			_rotation = (_rotation + i + 1) % attack_order.size()
+			return a
+	return ""
+
+## The Game autoload (looked up by path: class scripts compile before autoloads exist in tests).
+func _game() -> Node:
+	return get_node("/root/Game")
+
+func _sfx(sound: String) -> void:
+	get_node("/root/Sfx").play(sound)
+
+## Override: start `attack`, return how long it lasts (seconds).
+func _perform(_attack: String) -> float:
+	return 0.5
+
+## Override: move between attacks.
+func _move(_delta: float) -> void:
+	pass
