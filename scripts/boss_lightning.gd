@@ -78,6 +78,7 @@ func _during_attack(attack: String, delta: float) -> void:
 	var t := Fx.tex("fx_chain.png")
 	if t:
 		p.texture = t
+		p.face_dir = true
 	else:
 		p.tint = LIGHTNING.lightened(0.4)
 	p.stun_source_on_block = true
@@ -119,6 +120,7 @@ func _blink(target: Vector2) -> void:
 		strips.play("blink", 0.3)
 	Fx.spawn(get_parent(), "fx_spark.png", 4, global_position, 0.3)
 	var line := HazardLine.new()
+	line.art = Fx.tex("fx_electric_line.png")
 	get_parent().add_child(line)
 	line.setup(arena, HazardLine.cells_toward(arena, from, global_position, 12), LIGHTNING.lightened(0.3), 0.25, 0.6)
 	_sfx("dash")

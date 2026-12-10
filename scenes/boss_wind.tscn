@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/boss_wind.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/dungeon/seren.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/dungeon/noble_wind.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/chars/Shadow.png" id="3"]
 
 [sub_resource type="CircleShape2D" id="1"]
@@ -17,7 +17,6 @@ position = Vector2(0, 6)
 texture = ExtResource("3")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-self_modulate = Color(0.7, 1, 0.95, 1)
 position = Vector2(0, -6)
 texture = ExtResource("2")
 hframes = 8

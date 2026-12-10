@@ -52,7 +52,13 @@ func _perform(attack: String) -> float:
 			g.hit_radius = 14.0
 			g.stun_source_on_block = true
 			g.source = self
-			g.sprite.scale = Vector2(1, 3)
+			var gt := Fx.tex("fx_gust.png")
+			if gt:
+				g.texture = gt
+				g.face_dir = true
+				g.tint = Color.WHITE
+			else:
+				g.sprite.scale = Vector2(1, 3)
 			_sfx("dash")
 			return 0.6
 		"blades":
@@ -60,6 +66,7 @@ func _perform(attack: String) -> float:
 			return 0.5
 		"cyclone":
 			_blade_left = CYCLONE_BLADES_EVERY
+			_show_cyclone()
 			_sfx("power")
 			return CYCLONE_TIME
 	return 0.5
@@ -83,6 +90,23 @@ func _during_attack(attack: String, delta: float) -> void:
 		_blade_left = CYCLONE_BLADES_EVERY
 		_blades(player.global_position - global_position)
 
+## The spinning cyclone drawn over the arena centre while it pulls.
+func _show_cyclone() -> void:
+	var t := Fx.tex("fx_cyclone.png")
+	if t == null:
+		return
+	var s := Sprite2D.new()
+	s.texture = t
+	s.hframes = 4
+	s.z_index = -8
+	s.modulate.a = 0.8
+	get_parent().add_child(s)
+	s.global_position = arena_centre()
+	var tw := s.create_tween()
+	tw.set_loops(int(CYCLONE_TIME / 0.4))
+	tw.tween_property(s, "frame", 3, 0.4).from(0)
+	s.create_tween().tween_callback(s.queue_free).set_delay(CYCLONE_TIME)
+
 ## Five fast wind blades in a fan.
 func _blades(aim: Vector2) -> void:
 	for i in 5:
@@ -93,7 +117,12 @@ func _shot(dir: Vector2, speed: float) -> Projectile:
 	var p := Projectile.new()
 	p.arena = arena
 	p.speed = speed
-	p.tint = WIND.lightened(0.4)
+	var t := Fx.tex("fx_wind_blade.png")
+	if t:
+		p.texture = t
+		p.face_dir = true
+	else:
+		p.tint = WIND.lightened(0.4)
 	get_parent().add_child(p)
 	p.launch(global_position, dir)
 	return p

@@ -12,6 +12,7 @@ var active := 0.6
 var can_extinguish := false
 var t := 0.0
 var _hit := false
+var art: Texture2D                 # optional 4-frame tile strip: frame 0 = warning, 1..3 = active
 
 func setup(a: Arena, line_cells: Array[Vector2i], colour: Color, warn_time := 0.6, active_time := 0.6, extinguishable := false) -> void:
 	arena = a
@@ -71,6 +72,16 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var on := t >= warn
+	if art:
+		var n := 4
+		var w := art.get_width() / float(n)
+		var f := 0 if not on else 1 + mini(int((t - warn) / active * (n - 1)), n - 2)
+		var src := Rect2(w * f, 0, w, art.get_height())
+		var a := 0.5 + 0.3 * sin(t * 30.0) if not on else 1.0
+		for cell in cells:
+			var centre := arena.cell_center(cell) - global_position
+			draw_texture_rect_region(art, Rect2(centre - Vector2(w, art.get_height()) / 2.0, Vector2(w, art.get_height())), src, Color(1, 1, 1, a))
+		return
 	var c := tint
 	c.a = 0.6 if on else 0.2 + 0.15 * sin(t * 30.0)
 	for cell in cells:

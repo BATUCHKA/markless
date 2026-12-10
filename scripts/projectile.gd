@@ -19,6 +19,7 @@ var tint := Color.WHITE
 var source: Node                    # the boss that sent it
 var stun_source_on_block := false   # gusts: blocked by a sand wall -> the sender is stunned
 var reflected := false
+var face_dir := false              # art points right: rotate it along the flight (blades, gusts, bolts)
 
 var sprite := Sprite2D.new()
 var anim := 0.0
@@ -34,13 +35,19 @@ func _ready() -> void:
 func launch(from: Vector2, direction: Vector2) -> void:
 	global_position = from
 	dir = direction.normalized()
-	sprite.flip_h = dir.x < 0.0
+	_face()
 
 ## Wind push: fly back the way it came. A reflected shot only harms bosses (by stunning them).
 func reflect() -> void:
 	dir = -dir
 	reflected = true
-	sprite.flip_h = dir.x < 0.0
+	_face()
+
+func _face() -> void:
+	if face_dir:
+		sprite.rotation = dir.angle()
+	else:
+		sprite.flip_h = dir.x < 0.0
 
 func _physics_process(delta: float) -> void:
 	global_position += dir * speed * delta

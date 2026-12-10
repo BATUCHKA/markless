@@ -60,12 +60,14 @@ func _perform(attack: String) -> float:
 			return 0.5
 		"fire_line":
 			var h := HazardLine.new()
+			h.art = Fx.tex("fx_fire_line.png")
 			get_parent().add_child(h)
 			h.setup(arena, HazardLine.cells_toward(arena, global_position, player.global_position, 9), FIRE, 0.6, 1.0, true)
 			_sfx("fire")
 			return 1.4
 		"burst":
 			var r := RingWave.new()
+			r.art = Fx.tex("fx_fire_burst.png")
 			get_parent().add_child(r)
 			r.setup(global_position, 0.0, 160.0, 1.5, randf() * TAU, 0.6, FIRE)
 			_sfx("boom")

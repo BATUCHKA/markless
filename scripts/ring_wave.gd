@@ -15,6 +15,7 @@ var tint := Color.WHITE
 var t := 0.0
 var radius := 0.0
 var _hit := false
+var art: Texture2D        # optional 4-frame piece, repeated round the ring (sand swirl, flame)
 
 func setup(c: Vector2, from_radius: float, to_radius: float, time: float, gap: float, gap_half_width := 0.6, colour := Color.WHITE) -> void:
 	centre = c
@@ -46,6 +47,18 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	if radius <= 1.0:
+		return
+	if art:
+		var w := art.get_width() / 4.0
+		var h := float(art.get_height())
+		var count := maxi(int(TAU * radius / 12.0), 6)
+		for i in count:
+			var a := gap_angle + gap_width + (TAU - 2.0 * gap_width) * (i + 0.5) / count
+			var f := (int(t * 10.0) + i) % 4
+			var pos := centre + Vector2.from_angle(a) * radius
+			draw_set_transform(pos, a + PI / 2.0)
+			draw_texture_rect_region(art, Rect2(-w / 2.0, -h / 2.0, w, h), Rect2(w * f, 0, w, h))
+		draw_set_transform(Vector2.ZERO)
 		return
 	var c := tint
 	c.a = 0.8
