@@ -11,6 +11,7 @@ var target := Vector2.ZERO
 var wander_left := 0.0
 
 func _init() -> void:
+	element = "sand"
 	sheet = "noble_sand"
 	key_time = 1.0
 	colour = SAND

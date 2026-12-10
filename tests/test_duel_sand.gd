@@ -49,6 +49,7 @@ func _initialize() -> void:
 	await create_timer(Boss.ABSORB_TIME + 0.3).timeout
 	TestUtil.check(trial.finished, "three strikes win the duel")
 	TestUtil.check(game.index == 2, "the game moves on after the sand duel")
+	TestUtil.check(game.chosen.get("sand") == "wall" and trial.pick != null, "after the win she picks a sand skill")
 	TestUtil.done(self)
 
 func _close_point(boss, player) -> void:

@@ -15,9 +15,10 @@ Open the folder in **Godot 4.7** and press **F5** (or `Godot --path .`).
 | Space | dash · next line | зугтах · дараагийн мөр |
 | J | strike a glowing point | цэг цохих |
 | J K L I | the key test that appears | гарч ирсэн товчийг дарах |
-| Q | sand wall (after Trial 1) | элсэн хана |
-| E | wind push (after Trial 2) · (finale) hold | салхиар түлхэх · (төгсгөл) дараад барих |
-| R | lightning blink, 3 tiles (after Trial 3) | аянгын гялбаа |
+| Q | the sand skill you picked (wall / shot / cloak) | элсний ур чадвар |
+| E | the wind skill you picked (push / blade / stride) · (finale) hold | салхины ур чадвар · (төгсгөл) дараад барих |
+| R | the lightning skill you picked (blink / bolt / shield) | аянгын ур чадвар |
+| 1 2 3 | pick a skill after beating a mage | ур чадвар сонгох |
 | Esc | pause (R restart, **N next chapter**, Q title) | зогсоох |
 
 **Demo tip:** press Esc → N to jump to the next chapter.

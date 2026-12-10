@@ -18,9 +18,25 @@ func _ready() -> void:
 	boss.position = arena.cell_center(arena.cells["B"][0])
 	world.add_child(boss)
 	boss.point_closed.connect(func(_n): _update_objective())
-	boss.defeated.connect(func(): win(bark + "_win"))
+	boss.defeated.connect(func(): win(bark + "_win", _pick_skill))
 	_update_objective()
 	_say(bark + "_start")
 
 func _update_objective() -> void:
 	hud.set_objective("Цэг: %d/%d" % [boss.points_closed, Boss.POINTS])
+
+## A beaten mage who gave his power: Iset picks one of his three skills, then the next chapter.
+var pick: SkillPick
+
+func _pick_skill() -> void:
+	if not boss.absorbs or Skills.ids(boss.element).is_empty():
+		Game.next()
+		return
+	pick = SkillPick.new()
+	add_child(pick)
+	pick.picked.connect(func(id):
+		Game.chosen[boss.element] = id
+		Game.next())
+	pick.open(boss.element)
+	if skip_dialogue:   # tests: take the first card
+		pick.choose(0)

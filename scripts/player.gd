@@ -1,6 +1,7 @@
 extends CharacterBody2D
-## Iset. No weapon: she dodges, strikes a boss's points (J -> key test) and, once absorbed,
-## raises a sand wall (Q) and pushes with wind (E).
+## Iset. No weapon: she dodges, strikes a boss's points (J -> key test) and uses the skill she
+## picked from each mage she beat: sand on Q, wind on E, lightning on R (see Skills).
+## The more mages she has beaten, the faster her skills come back (LEVEL_COOLDOWN).
 
 signal died
 signal changed  # HP changed (the HUD listens)
@@ -12,19 +13,28 @@ const DASH_COOLDOWN := 1.0
 const MAX_HP := 3
 const HURT_INVULNERABLE := 0.8
 const STRIKE_RANGE := 20.0
-const WALL_COOLDOWN := 4.0
-const PUSH_COOLDOWN := 2.0
 const PUSH_RANGE := 40.0
 const BLINK_DISTANCE := 48.0      # 3 tiles
-const BLINK_COOLDOWN := 3.0
 const BLINK_INVULNERABLE := 0.3
+const LEVEL_COOLDOWN := 0.15      # each beaten mage after the first: cooldowns -15 %
+const SHOT_SPEED := 130.0
+const BLADE_SPEED := 190.0
+const CLOAK_TIME := 1.5
+const CLOAK_RADIUS := 26.0
+const STRIDE_TIME := 1.0
+const STRIDE_SPEED := 2.0
+const SHIELD_GRACE := 0.4
 
 var arena: Arena                  # set by the trial
 var hp := MAX_HP
 var powers: Array = []            # absorbed elements: "sand", "wind", "lightning"
 var wall_cooldown_left := 0.0
 var wind_cooldown_left := 0.0
-var blink_cooldown_left := 0.0
+var blink_cooldown_left := 0.0      # cooldowns per key: sand (wall_), wind (wind_), lightning (blink_)
+var shielded := false
+var _cloak_left := 0.0
+var _stride_left := 0.0
+var _cloak_tex: Texture2D = Fx.tex("fx_sandstorm.png")
 var _wall: Node2D = null
 var facing := Vector2.DOWN
 var dash_left := 0.0              # seconds of dash remaining
@@ -54,13 +64,20 @@ func _physics_process(delta: float) -> void:
 	blink_cooldown_left = maxf(blink_cooldown_left - delta, 0.0)
 	_reel_left = maxf(_reel_left - delta, 0.0)
 	_stars.visible = _reel_left > 0.0
+	_stride_left = maxf(_stride_left - delta, 0.0)
+	if _cloak_left > 0.0:
+		_cloak_left = maxf(_cloak_left - delta, 0.0)
+		for shot in get_tree().get_nodes_in_group("projectiles"):
+			if not shot.reflected and shot.global_position.distance_to(global_position) <= CLOAK_RADIUS:
+				shot.queue_free()
+		queue_redraw()
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if dash_left > 0.0:
 		dash_left -= delta
 		velocity = dash_dir * DASH_SPEED
 	else:
-		velocity = input * SPEED
+		velocity = input * SPEED * speed_scale()
 		if input != Vector2.ZERO:
 			facing = input
 	move_and_slide()  # slides along walls, so a dash can never end inside one
@@ -74,11 +91,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("strike"):
 		strike()
 	elif event.is_action_pressed("sand_wall"):
-		use_sand_wall()
+		use_power("sand")
 	elif event.is_action_pressed("interact"):
-		use_wind_push()
+		use_power("wind")
 	elif event.is_action_pressed("blink"):
-		use_blink()
+		use_power("lightning")
 
 func dash(dir: Vector2) -> void:
 	if dash_cooldown_left > 0.0 or dir == Vector2.ZERO:
@@ -103,25 +120,144 @@ func strike() -> bool:
 		strips.play("strike", 0.45)
 	return started
 
+## Uses the skill she picked for `element` (Q sand, E wind, R lightning). False if not ready.
+func use_power(element: String) -> bool:
+	match Game.skill(element):
+		"wall": return use_sand_wall()
+		"shot": return _skill_shot("sand", "fx_sand_shot.png", SHOT_SPEED)
+		"cloak": return _skill_cloak()
+		"push": return use_wind_push()
+		"blade": return _skill_shot("wind", "fx_wind_blade.png", BLADE_SPEED)
+		"stride": return _skill_stride()
+		"blink": return use_blink()
+		"bolt": return _skill_bolt()
+		"shield": return _skill_shield()
+	return false
+
+## Seconds until the `element` key works again; shorter the more mages she has beaten.
+func cooldown_for(element: String) -> float:
+	var base: float = Skills.info(element, Game.skill(element)).get("cooldown", 3.0)
+	return base * maxf(1.0 - LEVEL_COOLDOWN * maxi(powers.size() - 1, 0), 0.4)
+
+## Movement speed multiplier (wind stride).
+func speed_scale() -> float:
+	return STRIDE_SPEED if _stride_left > 0.0 else 1.0
+
+func _ready_for(element: String) -> bool:
+	return powers.has(element) and _cooldown_left(element) <= 0.0
+
+func _cooldown_left(element: String) -> float:
+	match element:
+		"sand": return wall_cooldown_left
+		"wind": return wind_cooldown_left
+		"lightning": return blink_cooldown_left
+	return 0.0
+
+func _start_cooldown(element: String) -> void:
+	match element:
+		"sand": wall_cooldown_left = cooldown_for(element)
+		"wind": wind_cooldown_left = cooldown_for(element)
+		"lightning": blink_cooldown_left = cooldown_for(element)
+
+## Sand shot / wind blade: her own fast shot; it dazes the mage it hits.
+func _skill_shot(element: String, art: String, speed: float) -> bool:
+	if not _ready_for(element):
+		return false
+	_start_cooldown(element)
+	var p := Projectile.new()
+	p.arena = arena
+	p.speed = speed
+	p.reflected = true          # friendly: hits mages (stuns), never her
+	var t := Fx.tex(art)
+	if t:
+		p.texture = t
+		p.face_dir = element == "wind"
+	get_parent().add_child(p)
+	p.launch(global_position + facing.normalized() * 8.0, facing)
+	strips.play("cast", 0.3)
+	Sfx.play("dash")
+	return true
+
+func _skill_cloak() -> bool:
+	if not _ready_for("sand"):
+		return false
+	_start_cooldown("sand")
+	_cloak_left = CLOAK_TIME
+	strips.play("cast", 0.3)
+	Sfx.play("power")
+	return true
+
+func _skill_stride() -> bool:
+	if not _ready_for("wind"):
+		return false
+	_start_cooldown("wind")
+	_stride_left = STRIDE_TIME
+	invulnerable_time = maxf(invulnerable_time, STRIDE_TIME)
+	Fx.spawn(get_parent(), "fx_wind_push.png", 3, global_position, 0.3)
+	Sfx.play("dash")
+	return true
+
+## A bolt from the sky on the nearest mage (it follows him while it warns).
+func _skill_bolt() -> bool:
+	if not _ready_for("lightning"):
+		return false
+	var target: Node2D = null
+	for b in get_tree().get_nodes_in_group("bosses"):
+		if target == null or b.global_position.distance_to(global_position) < target.global_position.distance_to(global_position):
+			target = b
+	if target == null:
+		return false
+	_start_cooldown("lightning")
+	var bolt := LightningStrike.new()
+	bolt.friendly_target = target
+	get_parent().add_child(bolt)
+	bolt.global_position = target.global_position
+	strips.play("cast", 0.3)
+	return true
+
+func _skill_shield() -> bool:
+	if not _ready_for("lightning"):
+		return false
+	_start_cooldown("lightning")
+	shielded = true
+	Fx.spawn(self, "fx_spark.png", 4, global_position, 0.3)
+	Sfx.play("power")
+	queue_redraw()
+	return true
+
+func _draw() -> void:
+	if shielded:
+		draw_arc(Vector2(0, -6), 13.0, 0.0, TAU, 24, Color(0.75, 0.7, 1.0, 0.8), 1.0)
+	if _cloak_left > 0.0:
+		var n := 6
+		for i in n:
+			var a := TAU * i / n + _cloak_left * 6.0
+			var pos := Vector2(cos(a) * 16.0, sin(a) * 10.0 - 6.0)
+			if _cloak_tex:
+				var w := _cloak_tex.get_width() / 4.0
+				draw_texture_rect_region(_cloak_tex, Rect2(pos - Vector2(w, w) / 2.0, Vector2(w, w)), Rect2(w * (i % 4), 0, w, w))
+			else:
+				draw_circle(pos, 2.0, Color(0.9, 0.75, 0.45))
+
 ## Raises a sand wall one tile in front of her. One wall at a time.
 func use_sand_wall() -> bool:
-	if not powers.has("sand") or wall_cooldown_left > 0.0:
+	if not _ready_for("sand"):
 		return false
 	if is_instance_valid(_wall):
 		_wall.queue_free()
 	_wall = SandWall.new()
 	get_parent().add_child(_wall)
 	_wall.global_position = global_position + facing.normalized() * 16.0
-	wall_cooldown_left = WALL_COOLDOWN
+	_start_cooldown("sand")
 	strips.play("cast", 0.3)
 	Sfx.play("dash")
 	return true
 
 ## Blows shots back and fire lines out, in front of her.
 func use_wind_push() -> bool:
-	if not powers.has("wind") or wind_cooldown_left > 0.0:
+	if not _ready_for("wind"):
 		return false
-	wind_cooldown_left = PUSH_COOLDOWN
+	_start_cooldown("wind")
 	strips.play("cast", 0.3)
 	var gust := Fx.spawn(get_parent(), "fx_wind_push.png", 3, global_position + facing.normalized() * 20.0, 0.3)
 	if gust:
@@ -140,9 +276,9 @@ func use_wind_push() -> bool:
 
 ## Lightning blink: flashes up to 3 tiles ahead (stopping before walls), briefly untouchable.
 func use_blink() -> bool:
-	if not powers.has("lightning") or blink_cooldown_left > 0.0:
+	if not _ready_for("lightning"):
 		return false
-	blink_cooldown_left = BLINK_COOLDOWN
+	_start_cooldown("lightning")
 	strips.play("blink", 0.25)
 	invulnerable_time = maxf(invulnerable_time, BLINK_INVULNERABLE)
 	var trail := Fx.spawn(get_parent(), "fx_blink_trail.png", 3, global_position, 0.25)
@@ -166,6 +302,12 @@ func knock(offset: Vector2) -> void:
 
 func hurt(amount: int) -> void:
 	if invulnerable_time > 0.0 or hp <= 0:
+		return
+	if shielded:   # the lightning shield takes this hit
+		shielded = false
+		invulnerable_time = SHIELD_GRACE
+		Fx.spawn(get_parent(), "fx_spark.png", 4, global_position + Vector2(0, -6), 0.3, 6)
+		queue_redraw()
 		return
 	hp = maxi(hp - amount, 0)
 	invulnerable_time = HURT_INVULNERABLE

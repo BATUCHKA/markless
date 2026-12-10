@@ -19,6 +19,7 @@ var _chain_left := 0
 var _chain_timer := 0.0
 
 func _init() -> void:
+	element = "lightning"
 	sheet = "noble_lightning"
 	key_time = 0.7
 	colour = LIGHTNING

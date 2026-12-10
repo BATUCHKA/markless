@@ -19,10 +19,12 @@ const WINDOW_TIME := 2.0
 const KNOCKBACK := 40.0
 const ABSORB_TIME := 1.5
 const ANGER_PER_POINT := 0.25
+const LEVEL_SPEEDUP := 0.1                # per mage Iset already beat: cooldowns -10 %
 const DAZE_TIME := 1.2                    # after a point is struck: reeling, no attacks
 
 # --- per boss (set by subclasses) ---
 var key_time := 1.0                       # seconds per key in the strike test
+var element := ""                         # "sand", "wind", "lightning", "fire": the skills she can pick
 var absorbs := true                       # Cassian: false (his fire goes to the finale)
 var colour := Color.WHITE                 # the element's colour (glow, absorb)
 var attack_order: Array[String] = []      # point i blocks attack_order[i]
@@ -50,6 +52,7 @@ var _stars := DazeStars.new()
 func _ready() -> void:
 	add_to_group("bosses")
 	points_closed = _game().duel_points
+	attack_cooldown *= 1.0 - LEVEL_SPEEDUP * _game().powers().size()   # later mages are stronger
 	add_child(prompt)
 	prompt.succeeded.connect(_on_strike_succeeded)
 	prompt.failed.connect(_on_strike_failed)

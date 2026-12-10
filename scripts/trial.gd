@@ -29,13 +29,13 @@ func spawn_player() -> void:
 	player.died.connect(_on_player_died)
 	hud.bind(player)
 
-## Ends the trial: plays the winning lines, then the next chapter.
-func win(bark: String) -> void:
+## Ends the trial: plays the winning lines, then `then` (default: the next chapter).
+func win(bark: String, then: Callable = Callable()) -> void:
 	if finished:
 		return
 	finished = true
 	Sfx.play("win")
-	_say(bark, Game.next)
+	_say(bark, then if then.is_valid() else Game.next)
 
 func _on_player_died() -> void:
 	if finished:

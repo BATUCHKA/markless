@@ -15,6 +15,7 @@ var strafe := 1.0
 var _blade_left := 0.0
 
 func _init() -> void:
+	element = "wind"
 	sheet = "noble_wind"
 	key_time = 0.8
 	colour = WIND

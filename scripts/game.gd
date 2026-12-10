@@ -20,6 +20,7 @@ const CHAPTERS: Array[String] = [
 var index := 0
 var story_key := ""
 var dry_run := false  # tests set this so no real scene change happens
+var chosen := {}       # element -> the skill Iset picked after that mage (see Skills)
 var duel_points := 0  # points closed in the current duel; survives restart, cleared on a new chapter
 
 ## Powers Iset has absorbed so far. Derived from the chapter, so skipping chapters (pause menu N)
@@ -34,8 +35,13 @@ func powers() -> Array[String]:
 		out.append("lightning")
 	return out
 
+## The skill Iset uses for an element: her pick, or the first one if she never picked.
+func skill(element: String) -> String:
+	return chosen.get(element, Skills.ids(element)[0] if not Skills.ids(element).is_empty() else "")
+
 func start_new() -> void:
 	index = 0
+	chosen = {}
 	duel_points = 0
 	_load_current()
 

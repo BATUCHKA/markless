@@ -180,6 +180,14 @@ func _initialize() -> void:
 	await create_timer(Boss.DAZE_TIME + 0.3).timeout
 	TestUtil.check(b3.daze_left <= 0.0 and b3.performed.size() > n_before, "the daze wears off and he fights again")
 	b3.set_physics_process(false)
+	# Later mages are stronger: the further the chapter, the shorter their cooldowns.
+	game.duel_points = 0
+	var base_cd: float = _boss().attack_cooldown
+	game.index = game.CHAPTERS.find("res://scenes/trial_ring.tscn")
+	var late := _boss()
+	await process_frame
+	TestUtil.check(late.attack_cooldown < base_cd * 0.85, "later mages attack faster (%.2f vs %.2f)" % [late.attack_cooldown, base_cd])
+	game.index = 0
 	TestUtil.done(self)
 
 func _boss() -> TestBoss:
