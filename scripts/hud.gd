@@ -18,11 +18,17 @@ func bind(p) -> void:
 		$Bar/Hearts.add_child(heart)
 	var x := 52.0
 	for power in player.powers:
-		var tex := Fx.tex("ui_power_%s.png" % power)
+		var game := get_node_or_null("/root/Game")
+		var tex := Fx.tex("ui_skill_%s.png" % game.skill(power)) if game else null
+		if tex == null:
+			tex = Fx.tex("ui_power_%s.png" % power)
 		if tex == null or not POWER_KEYS.has(power):
 			continue
 		var icon := TextureRect.new()
 		icon.texture = tex
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE   # 32 px skill art shown at 16 (2x detail)
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.size = Vector2(16, 16)
 		icon.position = Vector2(x, 1)
 		$Bar.add_child(icon)
 		var key := Label.new()

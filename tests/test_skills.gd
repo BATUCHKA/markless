@@ -144,4 +144,14 @@ func _initialize() -> void:
 	var wall = get_nodes_in_group("sand_walls")[0]
 	TestUtil.check(wall.global_position.y < player.global_position.y - 8.0, "the sand wall rises toward the mouse")
 	TestUtil.check(player.aim_dir().is_equal_approx(Vector2.UP) and player.show_aim(), "an aim arrow shows where her skills will go")
+	TestUtil.check(Fx.tex("ui_skill_%s.png" % game.skill("sand")) != null, "every skill has its own icon")
+	var h = load("res://scenes/hud.tscn").instantiate()
+	game.chosen["sand"] = "shot"
+	player.powers = ["sand"]
+	root.add_child(h)
+	h.bind(player)
+	await process_frame
+	var icons: Array = h.get_node("Bar").get_children().filter(func(n): return n is TextureRect and n.texture != null)
+	TestUtil.check(icons.any(func(n): return n.texture.resource_path.ends_with("ui_skill_shot.png")), "the HUD shows the picked skill's icon")
+	h.queue_free()
 	TestUtil.done(self)

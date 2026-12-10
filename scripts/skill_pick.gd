@@ -39,8 +39,12 @@ func open(el: String) -> void:
 		card.size = Vector2(CARD_W, CARD_H)
 		add_child(card)
 		var icon := TextureRect.new()
-		icon.texture = Fx.tex("ui_power_%s.png" % el)
-		icon.position = Vector2(CARD_W / 2.0 - 8, 6)
+		var skill_tex := Fx.tex("ui_skill_%s.png" % _ids[i])
+		icon.texture = skill_tex if skill_tex else Fx.tex("ui_power_%s.png" % el)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.size = Vector2(18, 18)
+		icon.position = Vector2(CARD_W / 2.0 - 9, 5)
 		card.add_child(icon)
 		card.add_child(_label("%d" % (i + 1), Vector2(4, 2), Vector2(12, 10), 8, GOLD))
 		card.add_child(_label(info.name, Vector2(2, 26), Vector2(CARD_W - 4, 12), 9, GOLD))

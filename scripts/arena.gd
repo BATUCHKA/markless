@@ -13,6 +13,14 @@ const FLOORS := ["floor_1", "floor_1", "floor_1", "floor_1", "floor_2", "floor_3
 const BANNERS := ["wall_banner_red", "wall_banner_blue", "wall_banner_green", "wall_banner_yellow"]  # the noble houses
 const DARK := Color(0.13, 0.08, 0.1)   # inside of thick walls
 
+## Colosseum art (duels): sand floor, a stone wall with crowd stands behind it, the emperor's box,
+## a gate, element banners, and statues / braziers for the columns. Art is 32 px per tile, drawn at half size.
+const COLO_ELEMENTS := ["sand", "wind", "lightning", "fire"]
+const BANNER_FPS := 3.0
+
+var colosseum := false     # set before build()
+var _banners: Array[Sprite2D] = []
+var _t := 0.0
 var rows: PackedStringArray
 var cells := {}            # char -> Array of Vector2i grid positions
 var player_start := Vector2.ZERO
@@ -29,11 +37,50 @@ func build(map: PackedStringArray) -> void:
 			_build_cell(c, cell)
 	if cells.has("P"):
 		player_start = cell_center(cells["P"][0])
+	if colosseum:
+		_build_colosseum_extras()
+
+func _process(delta: float) -> void:
+	if _banners.is_empty():
+		return
+	_t += delta
+	for i in _banners.size():
+		_banners[i].frame = Fx.loop_frame(2, _t + i * 0.37, BANNER_FPS)
+
+## Crowd stands behind every wall (one 64 px picture per 2x2 cells), the emperor's box on the
+## top wall and the gate in the bottom wall.
+func _build_colosseum_extras() -> void:
+	var w := rows[0].length()
+	for y in range(0, rows.size(), 2):
+		for x in range(0, w, 2):
+			var any_wall := false
+			for d in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+				any_wall = any_wall or _is_wall(Vector2i(x, y) + d)
+			if any_wall:
+				var s := _sprite("colo_stands_%d" % (1 + absi((x * 7 + y * 13) / 2) % 4), Vector2(x + 1, y + 1) * TILE, -12)
+				s.scale = Vector2.ONE * 0.5
+	var mid := w * TILE / 2.0
+	_sprite("colo_emperor_box", Vector2(mid, 6), -9).scale = Vector2.ONE * 0.5
+	_sprite("colo_gate_closed", Vector2(mid, rows.size() * TILE - 10), -9).scale = Vector2.ONE * 0.5
+
+func _sprite(name: String, pos: Vector2, z: int) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = load(DIR % name)
+	s.position = pos
+	s.z_index = z
+	add_child(s)
+	return s
 
 func _build_cell(c: String, cell: Vector2i) -> void:
 	match c:
 		"#":
 			_build_wall(cell)
+			_add_wall_body(cell)
+		"c" when colosseum:
+			_add_img(_floor_for(cell), cell)
+			var prop := _add_img("colo_statue" if (cell.x + cell.y) % 2 == 0 else "colo_brazier", cell)
+			prop.offset = Vector2(0, 16 - prop.texture.get_height() / 2.0)   # stands on this cell
+			prop.z_index = 0
 			_add_wall_body(cell)
 		"c":
 			_add_img(_floor_for(cell), cell)
@@ -51,6 +98,15 @@ func _build_cell(c: String, cell: Vector2i) -> void:
 ## A wall that faces the floor shows bricks; a wall with only walls below is dark (we see its top).
 func _build_wall(cell: Vector2i) -> void:
 	var face := not _is_wall(cell + Vector2i(0, 1))
+	if colosseum:
+		if face:   # the arena wall; the crowd stands behind it are drawn by _build_colosseum_extras
+			_add_img("colo_wall", cell)
+			if cell.x % 6 == 3:
+				var b := _add_img("colo_banner_%s" % COLO_ELEMENTS[(cell.x / 6) % COLO_ELEMENTS.size()], cell, Vector2(0, -2))
+				b.hframes = 2
+				b.z_index = -9
+				_banners.append(b)
+		return
 	if face:
 		var name := "wall_mid"
 		if cell.y == 0 and cell.x % 5 == 2:
@@ -80,6 +136,8 @@ func _is_wall(cell: Vector2i) -> bool:
 ## so the arena looks the same every time.
 func _floor_for(cell: Vector2i) -> String:
 	var n := (cell.x * 73856093) ^ (cell.y * 19349663)   # mixes x and y so no pattern shows
+	if colosseum:
+		return "colo_sand_%d" % (1 + absi(n) % 4)
 	return FLOORS[absi(n) % FLOORS.size()]
 
 func _add_img(name: String, cell: Vector2i, offset := Vector2.ZERO) -> Sprite2D:
@@ -87,6 +145,8 @@ func _add_img(name: String, cell: Vector2i, offset := Vector2.ZERO) -> Sprite2D:
 	s.texture = load(DIR % name)
 	s.position = cell_center(cell) + offset
 	s.z_index = -10
+	if name.begins_with("colo_"):
+		s.scale = Vector2.ONE * 0.5   # 2x art
 	add_child(s)
 	return s
 

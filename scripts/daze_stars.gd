@@ -9,6 +9,16 @@ const SPEED := 6.0
 const COLOUR := Color(1.0, 0.9, 0.4)
 
 var t := 0.0
+var _art: Sprite2D      # fx_daze_stars.png (4 frames) if it exists; else drawn in code
+
+func _ready() -> void:
+	var tex := Fx.tex("fx_daze_stars.png")
+	if tex:
+		_art = Sprite2D.new()
+		_art.texture = tex
+		_art.hframes = 4
+		_art.scale = Vector2.ONE * 0.5
+		add_child(_art)
 
 func _process(delta: float) -> void:
 	if visible:
@@ -16,6 +26,9 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
+	if _art:
+		_art.frame = Fx.loop_frame(4, t, 8.0)
+		return
 	for i in COUNT:
 		var a := t * SPEED + TAU * i / COUNT
 		var p := Vector2(cos(a) * RX, sin(a) * RY).round()

@@ -11,7 +11,7 @@ var boss: Boss
 
 func _ready() -> void:
 	Sfx.music(music)
-	build_arena(Array(map))
+	build_arena(Array(map), true)
 	spawn_player()
 	boss = boss_scene.instantiate()
 	boss.arena = arena

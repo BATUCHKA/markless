@@ -14,8 +14,9 @@ var finished := false
 @onready var hud = $HUD
 @onready var dialogue = $DialogueBox
 
-func build_arena(map: Array) -> void:
+func build_arena(map: Array, colosseum := false) -> void:
 	arena = Arena.new()
+	arena.colosseum = colosseum
 	world.y_sort_enabled = true   # lower on screen = drawn in front (columns, people)
 	arena.y_sort_enabled = true
 	world.add_child(arena)

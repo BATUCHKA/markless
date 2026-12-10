@@ -17,6 +17,10 @@ func _initialize() -> void:
 	TestUtil.check(boss.key_time == 1.0 and boss.attack_order == ["shot", "spikes", "storm"], "sand noble: 1.0 s keys, points shot -> spikes -> storm")
 	TestUtil.check(trial.hud.get_node("Objective").text == "Шидтэний амь: 6/6", "objective shows the points")
 	TestUtil.check(trial.arena.rows[0].length() * Arena.TILE > 320 and trial.arena.rows.size() * Arena.TILE > 180, "the duel arena is bigger than the screen (colosseum)")
+	var art: Array = trial.arena.get_children().filter(func(n): return n is Sprite2D).map(func(n): return n.texture.resource_path.get_file())
+	TestUtil.check(art.has("colo_sand_1.png") and art.has("colo_wall.png") and art.any(func(f): return f.begins_with("colo_stands_")), "the duel arena uses colosseum art: sand floor, wall, crowd stands")
+	TestUtil.check(art.has("colo_emperor_box.png") and art.has("colo_gate_closed.png") and art.has("colo_banner_sand.png"), "the colosseum has the emperor's box, a gate and element banners")
+	TestUtil.check(art.has("colo_statue.png") or art.has("colo_brazier.png"), "the columns are statues / braziers")
 	var cam := player.get_node_or_null("Camera") as Camera2D
 	TestUtil.check(cam != null and cam.enabled, "the camera follows Iset")
 	TestUtil.check(cam.limit_right == trial.arena.rows[0].length() * Arena.TILE and cam.limit_bottom >= trial.arena.rows.size() * Arena.TILE, "the camera stays inside the arena")
