@@ -45,8 +45,12 @@ func _initialize() -> void:
 	player.global_position = arena.cell_center(Vector2i(5, 2))
 	boss.global_position = arena.cell_center(Vector2i(6, 2))
 
-	TestUtil.check(not boss.try_strike(player) and player.hp == 3, "strike outside a window does nothing")
-	boss.open_window()
+	boss.prompt.cancel()   # both stood at (0, 0) for the first frame: the auto strike fired
+	boss.daze_left = 1.0
+	TestUtil.check(not boss.try_strike(player) and player.hp == 3, "no strike while he is already dazed")
+	boss.daze_left = 0.0
+	TestUtil.check(boss.try_strike(player), "close enough: a strike works any time (no tired window needed)")
+	boss.prompt.cancel()
 	player.global_position = arena.cell_center(Vector2i(2, 2))
 	TestUtil.check(not boss.try_strike(player), "strike too far away does nothing")
 	player.global_position = arena.cell_center(Vector2i(5, 2))
@@ -54,7 +58,8 @@ func _initialize() -> void:
 	TestUtil.check(boss.try_strike(player) and boss.prompt.sequence.size() == 1, "first point needs 1 key")
 	boss.prompt.press(boss.prompt.sequence[0])
 	TestUtil.check(boss.points_closed == 1 and game.duel_points == 1 and boss.is_blocked("a"), "a right key closes point 1 and blocks attack a")
-	TestUtil.check(boss.window_left == 0.0, "the window ends after a closed point")
+	TestUtil.check(is_equal_approx(boss.daze_left, Boss.DAZE_TIME) and Boss.DAZE_TIME >= 2.0, "a struck point stuns him for seconds")
+	boss.daze_left = 0.0
 	TestUtil.check(boss.cooldown_scale() < 1.0, "angrier after each point")
 
 	boss.open_window()
@@ -64,11 +69,14 @@ func _initialize() -> void:
 	boss.prompt.press("K" if boss.prompt.sequence[0] != "K" else "J")
 	TestUtil.check(player.hp == 2, "a failed strike costs a heart (hp %d)" % player.hp)
 	TestUtil.check(player.global_position.distance_to(boss.global_position) > dist_before, "a failed strike pushes her away")
-	TestUtil.check(boss.window_left == 0.0 and boss.points_closed == 1, "a failed strike ends the window, closes nothing")
+	TestUtil.check(boss.points_closed == 1 and boss.daze_left == 0.0, "a failed strike closes nothing and does not stun him")
+	player.global_position = boss.global_position + Vector2(10, 0)
+	TestUtil.check(not boss.try_strike(player), "right after a failed strike she must wait a moment")
+	boss.strike_cooldown_left = 0.0
 
 	TestUtil.check(boss.big_attack() == "c", "big attack is the strongest still unblocked")
 	boss.stun()
-	TestUtil.check(is_equal_approx(boss.window_left, Boss.WINDOW_TIME), "stun opens a window")
+	TestUtil.check(boss.window_left > 0.0 and boss.window_left <= Boss.FLINCH_TIME, "a skill / reflected hit only makes him flinch briefly")
 	boss.window_left = 0.0
 
 	# Closed points survive a restart of the same duel.
@@ -79,22 +87,20 @@ func _initialize() -> void:
 	TestUtil.check(again.big_attack() == "c", "big attack skips blocked ones")
 	again.queue_free()
 
-	# The boss attacks on its own; its big attack opens a window.
+	# The boss attacks on its own, one attack after another: no tired pause.
 	boss.points_closed = 0
 	boss.daze_left = 0.0
 	boss.set_physics_process(true)
 	player.global_position = arena.cell_center(Vector2i(15, 2))
 	var saw_window := false
-	for i in 120:
+	for i in 240:
 		await physics_frame
-		if boss.window_left > 0.0:
-			saw_window = true
+		saw_window = saw_window or boss.window_left > 0.0
+		if boss.performed.size() >= 2:
 			break
-	TestUtil.check(boss.performed.size() >= 1, "the boss attacks on its own (%s)" % [boss.performed])
-	TestUtil.check(saw_window, "an attack opens a window")
-	TestUtil.check(boss.performed.size() == 1 and not boss.performed.has("c"), "even a small attack (not the big one) leaves the mage open")
-	TestUtil.check(boss.window_left <= Boss.SMALL_WINDOW + 0.05, "after a small attack the window is shorter")
-	# Walking up to an open mage starts the key test by itself.
+	TestUtil.check(boss.performed.size() >= 2, "the boss attacks again and again on its own (%s)" % [boss.performed])
+	TestUtil.check(not saw_window, "his attacks do not leave him standing tired")
+	# Walking up to the mage starts the key test by itself.
 	player.global_position = boss.global_position + Vector2(player.STRIKE_RANGE - 4.0, 0)
 	await physics_frame
 	await physics_frame

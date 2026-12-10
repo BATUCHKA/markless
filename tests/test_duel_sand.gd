@@ -43,7 +43,7 @@ func _initialize() -> void:
 	boss._current_attack = "storm"
 	boss._busy_left = boss._perform("storm")
 	await create_timer(boss._busy_left + 0.3).timeout
-	TestUtil.check(boss.window_left > 0.0, "the storm opens a window when it ends")
+	TestUtil.check(boss.window_left == 0.0, "the storm does not leave him tired: only a struck point stuns")
 	boss.set_physics_process(false)
 
 	# Dying keeps closed points.
@@ -61,8 +61,8 @@ func _initialize() -> void:
 	TestUtil.done(self)
 
 func _close_point(boss, player) -> void:
+	boss.daze_left = 0.0   # the daze of the last strike has worn off
 	player.global_position = boss.global_position + Vector2(10, 0)
-	boss.open_window()
 	player.strike()
 	for k in boss.prompt.sequence.duplicate():
 		boss.prompt.press(k)

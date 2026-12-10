@@ -16,7 +16,7 @@ Open the folder in **Godot 4.7** and press **F5** (or `Godot --path .`).
 | J | strike a glowing point | цэг цохих |
 | J K L I | the key test that appears | гарч ирсэн товчийг дарах |
 | Q | the sand skill you picked (wall / shot / cloak) | элсний ур чадвар |
-| E | the wind skill you picked (push / blade / stride) · (finale) hold | салхины ур чадвар · (төгсгөл) дараад барих |
+| E | the wind skill you picked (push / blade / stride) | салхины ур чадвар |
 | R | the lightning skill you picked (blink / bolt / shield) | аянгын ур чадвар |
 | 1 2 3 | pick a skill after beating a mage | ур чадвар сонгох |
 | Esc | pause (R restart, **N next chapter**, Q title) | зогсоох |
@@ -26,7 +26,7 @@ Open the folder in **Godot 4.7** and press **F5** (or `Godot --path .`).
 ## Chapters
 Prologue → Trial 1 duel vs the **Sand mage** (absorb sand) → camp → Trial 2 duel vs the **Wind mage**
 (absorb wind) → camp → Trial 3 duel vs the **Lightning mage** (absorb lightning) → camp →
-Trial 4 duel vs **Cassian** (fire) → Finale *Unmasked* → epilogue → credits.
+Trial 4 duel vs **Cassian** (fire) → the emperor (*Truth*) → epilogue → credits.
 
 ## Process (for the teacher)
 - Idea, research and originality check: `docs/research.md`

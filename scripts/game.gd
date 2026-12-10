@@ -11,7 +11,6 @@ const CHAPTERS: Array[String] = [
 	"res://scenes/trial_lightning.tscn",
 	"story:camp3",
 	"res://scenes/trial_ring.tscn",
-	"res://scenes/finale.tscn",
 	"story:finale_truth",
 	"story:epilogue",
 	"res://scenes/credits.tscn",

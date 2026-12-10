@@ -80,5 +80,5 @@ func _initialize() -> void:
 			cassian.prompt.press(k)
 	await process_frame
 	TestUtil.check(trial.finished, "Cassian does not absorb: defeated as soon as his HP is gone")
-	TestUtil.check(game.current_scene_path() == "res://scenes/finale.tscn", "beating Cassian leads to the finale")
+	TestUtil.check(game.CHAPTERS[game.index] == "story:finale_truth", "beating Cassian leads straight to the emperor (no fire-catching scene)")
 	TestUtil.done(self)

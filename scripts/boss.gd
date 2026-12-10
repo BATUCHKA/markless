@@ -21,13 +21,14 @@ const HP_PER_LEVEL := 3
 const POINT_DAMAGE := 2                   # a struck point
 const SKILL_DAMAGE := 1                   # her sand shot / wind blade / bolt / a reflected shot
 const MAX_KEYS := 3                       # the key test never gets longer than this
-const WINDOW_TIME := 2.5                  # after the big attack, or when stunned
-const SMALL_WINDOW := 1.5                 # after any other attack
+const WINDOW_TIME := 2.5                  # open_window() default (tests, special cases)
+const FLINCH_TIME := 0.4                  # her skill / a reflected attack hits him: a short flinch
+const STRIKE_COOLDOWN := 1.0              # after a failed strike she must wait before the next one
 const KNOCKBACK := 40.0
 const ABSORB_TIME := 1.5
 const ANGER_PER_POINT := 0.25
 const LEVEL_SPEEDUP := 0.1                # per mage Iset already beat: cooldowns -10 %
-const DAZE_TIME := 1.2                    # after a point is struck: reeling, no attacks
+const DAZE_TIME := 2.5                    # after a point is struck: stunned for seconds, no attacks
 
 # --- per boss (set by subclasses) ---
 var key_time := 1.0                       # seconds per key in the strike test
@@ -45,6 +46,7 @@ var beaten := false
 var max_hp := BASE_HP
 var hp := BASE_HP
 var daze_left := 0.0
+var strike_cooldown_left := 0.0
 var hit_flash := 0.0                      # seconds of red-white flash after Iset's skill hits him
 var prompt := StrikePrompt.new()
 
@@ -117,7 +119,7 @@ func open_window(time := WINDOW_TIME) -> void:
 	window_opened.emit()
 
 func stun() -> void:
-	open_window()
+	open_window(FLINCH_TIME)
 	if beaten:
 		return
 	hit_flash = 0.3
@@ -130,7 +132,7 @@ func stun() -> void:
 
 ## Iset pressed strike next to the boss. True if the key test started.
 func try_strike(player: Node2D) -> bool:
-	if beaten or prompt.active or window_left <= 0.0:
+	if beaten or prompt.active or daze_left > 0.0 or strike_cooldown_left > 0.0:
 		return false
 	if player.global_position.distance_to(global_position) > player.STRIKE_RANGE:
 		return false
@@ -184,6 +186,7 @@ func _damage(amount: int) -> void:
 
 func _on_strike_failed() -> void:
 	window_left = 0.0
+	strike_cooldown_left = STRIKE_COOLDOWN
 	if is_instance_valid(_striker):
 		_striker.invulnerable_time = 0.0   # a dash during the test does not dodge the cost
 		_striker.hurt(1)
@@ -219,6 +222,12 @@ func _physics_process(delta: float) -> void:
 	if beaten or prompt.active:
 		velocity = Vector2.ZERO
 		return
+	strike_cooldown_left = maxf(strike_cooldown_left - delta, 0.0)
+	if daze_left <= 0.0:
+		_auto_strike()   # Iset walks up to him: the key test starts by itself (any time, J works too)
+		if prompt.active:
+			velocity = Vector2.ZERO
+			return
 	if daze_left > 0.0:
 		daze_left = maxf(daze_left - delta, 0.0)
 		velocity = Vector2.ZERO
@@ -226,7 +235,6 @@ func _physics_process(delta: float) -> void:
 	if window_left > 0.0:
 		window_left = maxf(window_left - delta, 0.0)
 		velocity = Vector2.ZERO
-		_auto_strike()
 		return
 	if _busy_left > 0.0:
 		_busy_left -= delta
@@ -247,9 +255,7 @@ func _start_next_attack() -> void:
 	_busy_left = maxf(_perform(attack), 0.01)
 
 func _attack_finished() -> void:
-	_cooldown_left = current_cooldown()
-	# Every attack tires the mage; the big one tires him longest.
-	open_window(WINDOW_TIME if _current_attack == big_attack() else SMALL_WINDOW)
+	_cooldown_left = current_cooldown()   # no tired pause: only a struck point stops him
 	_current_attack = ""
 
 ## Iset walks up to an open mage: the key test starts by itself (J works too).
