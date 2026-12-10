@@ -7,6 +7,7 @@ extends Node2D
 const TEX := preload("res://assets/dungeon/fireball.png")
 const HIT_RADIUS := 7.0
 const BLOCK_RADIUS := 10.0
+const FRIENDLY_RADIUS := 14.0       # her own shots hit a mage a little more easily
 
 var arena: Arena
 var dir := Vector2.RIGHT
@@ -62,7 +63,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	if reflected:
-		var boss := _near("bosses", BLOCK_RADIUS)
+		var boss := _near("bosses", FRIENDLY_RADIUS)
 		if boss:
 			boss.stun()
 			queue_free()

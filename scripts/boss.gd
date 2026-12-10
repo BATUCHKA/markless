@@ -37,6 +37,7 @@ var points_closed := 0
 var window_left := 0.0
 var beaten := false
 var daze_left := 0.0
+var hit_flash := 0.0                      # seconds of red-white flash after Iset's skill hits him
 var prompt := StrikePrompt.new()
 
 var _cooldown_left := 1.0
@@ -103,6 +104,13 @@ func open_window(time := WINDOW_TIME) -> void:
 
 func stun() -> void:
 	open_window()
+	if beaten:
+		return
+	hit_flash = 0.3
+	if strips:
+		strips.play("hit", 0.3)
+	Fx.spawn(get_parent(), "fx_spark.png", 4, global_position + Vector2(0, -8), 0.3, 6)
+	_sfx("hurt")
 
 ## Iset pressed strike next to the boss. True if the key test started.
 func try_strike(player: Node2D) -> bool:
@@ -247,6 +255,9 @@ func _animate(delta: float) -> void:
 	var open := window_left > 0.0 or prompt.active or daze_left > 0.0
 	_stars.visible = daze_left > 0.0 and not beaten
 	sprite.modulate = colour.lightened(0.5) if window_left > 0.0 and (strips == null or not strips.strips.has("tired")) else Color.WHITE
+	if hit_flash > 0.0:
+		hit_flash = maxf(hit_flash - delta, 0.0)
+		sprite.modulate = Color(1.0, 0.45, 0.4) if int(hit_flash * 20.0) % 2 == 0 else Color(2, 2, 2)
 	if _glow:
 		_glow.visible = window_left > 0.0 and not prompt.active
 		_glow.frame = Fx.loop_frame(4, _anim, 1.5)

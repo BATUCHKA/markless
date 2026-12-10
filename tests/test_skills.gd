@@ -62,6 +62,7 @@ func _initialize() -> void:
 		if not is_instance_valid(shot) or shot.is_queued_for_deletion():
 			break
 	TestUtil.check(boss.window_left > 0.0, "the sand shot opens the mage's window")
+	TestUtil.check(boss.hit_flash > 0.0, "the mage flashes when her shot hits him")
 	TestUtil.check(not player.use_power("sand"), "skills have a cooldown")
 	boss.window_left = 0.0
 
@@ -125,4 +126,22 @@ func _initialize() -> void:
 	var early: float = player.cooldown_for("sand")
 	player.powers = ["sand", "wind", "lightning"]
 	TestUtil.check(player.cooldown_for("sand") < early, "the more mages she beats, the faster her powers come back")
+	# Mouse aim: once the mouse moves, skills fly toward the cursor instead of where she faces.
+	player.powers = ["sand", "wind", "lightning"]
+	game.chosen["sand"] = "shot"
+	player.wall_cooldown_left = 0.0
+	player.facing = Vector2.RIGHT
+	player.aim_at(player.global_position + Vector2(0, -50))
+	for p in get_nodes_in_group("projectiles"):
+		p.queue_free()
+	await process_frame
+	player.use_power("sand")
+	var aimed = get_nodes_in_group("projectiles").filter(func(p): return not p.is_queued_for_deletion())[0]
+	TestUtil.check(aimed.dir.is_equal_approx(Vector2.UP), "her sand shot flies toward the mouse")
+	game.chosen["sand"] = "wall"
+	player.wall_cooldown_left = 0.0
+	player.use_sand_wall()
+	var wall = get_nodes_in_group("sand_walls")[0]
+	TestUtil.check(wall.global_position.y < player.global_position.y - 8.0, "the sand wall rises toward the mouse")
+	TestUtil.check(player.aim_dir().is_equal_approx(Vector2.UP) and player.show_aim(), "an aim arrow shows where her skills will go")
 	TestUtil.done(self)

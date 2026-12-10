@@ -32,6 +32,8 @@ var wall_cooldown_left := 0.0
 var wind_cooldown_left := 0.0
 var blink_cooldown_left := 0.0      # cooldowns per key: sand (wall_), wind (wind_), lightning (blink_)
 var shielded := false
+var mouse_aim := false              # true once the mouse moved: skills go toward the cursor
+var _aim_point := Vector2.ZERO
 var _cloak_left := 0.0
 var _stride_left := 0.0
 var _cloak_tex: Texture2D = Fx.tex("fx_sandstorm.png")
@@ -66,6 +68,9 @@ func _physics_process(delta: float) -> void:
 	_reel_left = maxf(_reel_left - delta, 0.0)
 	_stars.visible = _reel_left > 0.0
 	_stride_left = maxf(_stride_left - delta, 0.0)
+	if mouse_aim:
+		_aim_point = get_global_mouse_position()   # the camera moves: keep the cursor's world spot fresh
+		queue_redraw()
 	if _cloak_left > 0.0:
 		_cloak_left = maxf(_cloak_left - delta, 0.0)
 		for shot in get_tree().get_nodes_in_group("projectiles"):
@@ -87,6 +92,9 @@ func _physics_process(delta: float) -> void:
 	sprite.visible = invulnerable_time <= 0.0 or int(invulnerable_time * 20) % 2 == 0
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		aim_at(get_global_mouse_position())
+		return
 	if event.is_action_pressed("dash"):
 		dash(facing)
 	elif event.is_action_pressed("strike"):
@@ -140,6 +148,23 @@ func cooldown_for(element: String) -> float:
 	var base: float = Skills.info(element, Game.skill(element)).get("cooldown", 3.0)
 	return base * maxf(1.0 - LEVEL_COOLDOWN * maxi(powers.size() - 1, 0), 0.4)
 
+## Where her skills go: toward the mouse once it is used, else where she faces.
+func aim_dir() -> Vector2:
+	if mouse_aim:
+		var to := _aim_point - global_position
+		if to.length() > 1.0:
+			return to.normalized()
+	return facing.normalized()
+
+func aim_at(point: Vector2) -> void:
+	_aim_point = point
+	mouse_aim = true
+	queue_redraw()
+
+## The aim arrow is drawn when she has a skill to aim and the mouse is in use.
+func show_aim() -> bool:
+	return mouse_aim and not powers.is_empty()
+
 ## Movement speed multiplier (wind stride).
 func speed_scale() -> float:
 	return STRIDE_SPEED if _stride_left > 0.0 else 1.0
@@ -174,7 +199,7 @@ func _skill_shot(element: String, art: String, speed: float) -> bool:
 		p.texture = t
 		p.face_dir = element == "wind"
 	get_parent().add_child(p)
-	p.launch(global_position + facing.normalized() * 8.0, facing)
+	p.launch(global_position + aim_dir() * 8.0, aim_dir())
 	strips.play("cast", 0.3)
 	Sfx.play("dash")
 	return true
@@ -227,6 +252,13 @@ func _skill_shield() -> bool:
 	return true
 
 func _draw() -> void:
+	if show_aim():
+		var d := aim_dir()
+		var tip := d * 22.0 + Vector2(0, -4)
+		var c := Color(1, 0.85, 0.4, 0.85)
+		draw_line(d * 12.0 + Vector2(0, -4), tip, c, 1.0)
+		draw_line(tip, tip - d.rotated(0.5) * 5.0, c, 1.0)
+		draw_line(tip, tip - d.rotated(-0.5) * 5.0, c, 1.0)
 	if shielded:
 		draw_arc(Vector2(0, -6), 13.0, 0.0, TAU, 24, Color(0.75, 0.7, 1.0, 0.8), 1.0)
 	if _cloak_left > 0.0:
@@ -248,7 +280,7 @@ func use_sand_wall() -> bool:
 		_wall.queue_free()
 	_wall = SandWall.new()
 	get_parent().add_child(_wall)
-	_wall.global_position = global_position + facing.normalized() * 16.0
+	_wall.global_position = global_position + aim_dir() * 16.0
 	_start_cooldown("sand")
 	strips.play("cast", 0.3)
 	Sfx.play("dash")
@@ -260,12 +292,12 @@ func use_wind_push() -> bool:
 		return false
 	_start_cooldown("wind")
 	strips.play("cast", 0.3)
-	var gust := Fx.spawn(get_parent(), "fx_wind_push.png", 3, global_position + facing.normalized() * 20.0, 0.3)
+	var gust := Fx.spawn(get_parent(), "fx_wind_push.png", 3, global_position + aim_dir() * 20.0, 0.3)
 	if gust:
-		gust.rotation = facing.angle()
+		gust.rotation = aim_dir().angle()
 	for shot in get_tree().get_nodes_in_group("projectiles"):
 		var to: Vector2 = shot.global_position - global_position
-		if to.length() <= PUSH_RANGE and to.dot(facing) > 0.0 and not shot.reflected:
+		if to.length() <= PUSH_RANGE and to.dot(aim_dir()) > 0.0 and not shot.reflected:
 			shot.reflect()
 	for hazard in get_tree().get_nodes_in_group("hazards"):
 		var d: float = hazard.distance_to_point(global_position) if hazard.has_method("distance_to_point") \
@@ -286,7 +318,7 @@ func use_blink() -> bool:
 	if trail:
 		trail.flip_h = facing.x < 0.0
 	# Teleport: walk the ray in small steps and stop at the last free spot.
-	var dir := facing.normalized()
+	var dir := aim_dir()
 	var target := global_position
 	for i in range(1, int(BLINK_DISTANCE / 4.0) + 1):
 		var p := global_position + dir * 4.0 * i
