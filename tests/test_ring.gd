@@ -1,93 +1,59 @@
 extends SceneTree
 ## Run: tests/run.sh tests/test_ring.gd
-
-const SMALL := [
-	"####################",
-	"#..................#",
-	"#..................#",
-	"#..................#",
-	"####################",
-]
-
-var defeated := 0
+## Trial 3: the duel against Cassian (fire). Iset has the sand wall and the wind push.
 
 func _initialize() -> void:
 	var game = root.get_node("Game")
 	game.dry_run = true
-	var world := Node2D.new()
-	root.add_child(world)
-	var arena = load("res://scripts/arena.gd").new()
-	world.add_child(arena)
-	arena.build(PackedStringArray(SMALL))
-	var player = load("res://scenes/player.tscn").instantiate()
-	player.arena = arena
-	world.add_child(player)
-	var cassian = load("res://scenes/cassian.tscn").instantiate()
-	cassian.arena = arena
-	world.add_child(cassian)
-	var jar = load("res://scripts/jar.gd").new()
-	jar.arena = arena
-	world.add_child(jar)
-	await process_frame
-	cassian.set_physics_process(false)
-	player.set_physics_process(false)
-	cassian.defeated.connect(func(): defeated += 1)
-
-	# Kicking a flask rolls it, and it stops by itself.
-	player.global_position = arena.cell_center(Vector2i(2, 2))
-	jar.place(arena.cell_center(Vector2i(4, 2)))
-	cassian.global_position = arena.cell_center(Vector2i(17, 1))
-	jar.kick(Vector2.RIGHT)
-	await TestUtil.frames(self, 90)
-	var moved: float = jar.global_position.x - arena.cell_center(Vector2i(4, 2)).x
-	TestUtil.check(moved > 40.0 and moved <= jar.ROLL_DISTANCE + 1.0, "a kicked flask rolls, then stops (%.0f px)" % moved)
-
-	# A flask exploding next to Cassian hurts him; far away it doesn't.
-	jar.place(cassian.global_position + Vector2(-12, 0))
-	jar.explode()
-	TestUtil.check(cassian.hits_taken == 1, "explosion next to Cassian hits him")
-	cassian.invulnerable_time = 0.0
-	jar.place(arena.cell_center(Vector2i(2, 3)))
-	jar.explode()
-	TestUtil.check(cassian.hits_taken == 1, "explosion far from Cassian does nothing to him")
-
-	# Phases: 2 hits each, 3 phases.
-	cassian.invulnerable_time = 0.0
-	cassian.hit()
-	TestUtil.check(cassian.phase == 2, "2 hits -> phase 2 (phase %d)" % cassian.phase)
-	for i in 4:
-		cassian.invulnerable_time = 0.0
-		cassian.hit()
-	TestUtil.check(defeated == 1, "6 hits -> Cassian is defeated")
-
-	# Fireballs: hurt Nara, set off flasks.
-	var fb = load("res://scripts/fireball.gd").new()
-	fb.arena = arena
-	world.add_child(fb)
-	player.global_position = arena.cell_center(Vector2i(10, 2))
-	player.invulnerable_time = 0.0
-	var hp_before: int = player.hp
-	fb.launch(arena.cell_center(Vector2i(7, 2)), Vector2.RIGHT)
-	await TestUtil.frames(self, 40)
-	TestUtil.check(player.hp == hp_before - 1, "a fireball burns Nara")
-	jar.place(arena.cell_center(Vector2i(14, 1)))
-	var fb2 = load("res://scripts/fireball.gd").new()
-	fb2.arena = arena
-	world.add_child(fb2)
-	fb2.launch(arena.cell_center(Vector2i(11, 1)), Vector2.RIGHT)
-	await TestUtil.frames(self, 40)
-	TestUtil.check(jar.exploded, "a fireball that hits a flask makes it explode")
-	world.queue_free()
-	await process_frame
-
-	# The whole trial.
+	game.index = game.CHAPTERS.find("res://scenes/trial_ring.tscn")
+	game.duel_points = 0
 	var trial = load("res://scenes/trial_ring.tscn").instantiate()
 	trial.skip_dialogue = true
 	root.add_child(trial)
 	await process_frame
-	TestUtil.check(trial.get_tree().get_nodes_in_group("jars").size() >= 4, "the ring has flasks")
-	trial.cassian.defeated.emit()
+	var cassian = trial.boss
+	var player = trial.player
+	var arena = trial.arena
+	TestUtil.check(cassian != null and player.powers == ["sand", "wind"], "Cassian's duel: Iset has sand and wind")
+	TestUtil.check(cassian.attack_order == ["fire_line", "burst", "fireball"] and not cassian.absorbs, "fire points: fire line -> burst -> fireball; Cassian does not absorb")
+	TestUtil.check(get_nodes_in_group("jars").is_empty(), "no fire flasks any more")
+	cassian.set_physics_process(false)
+	player.set_physics_process(false)
+
+	# A fireball blown back stuns Cassian.
+	cassian.global_position = arena.cell_center(Vector2i(4, 5))
+	player.global_position = arena.cell_center(Vector2i(12, 5))
+	player.facing = Vector2.LEFT
+	cassian._perform("fireball")
+	await TestUtil.frames(self, 50)   # it flies toward her (~36 px away)
+	TestUtil.check(player.use_wind_push(), "wind push works in the ring")
+	await TestUtil.frames(self, 90)
+	TestUtil.check(cassian.window_left > 0.0, "a fireball blown back stuns Cassian")
+	TestUtil.check(player.hp == 3, "the blown-back fireball did not hurt Iset")
+	cassian.window_left = 0.0
+
+	# Wind blows out a fire line.
+	player.wind_cooldown_left = 0.0
+	player.global_position = arena.cell_center(Vector2i(8, 5))
+	cassian._perform("fire_line")
 	await process_frame
-	TestUtil.check(trial.finished, "beating Cassian finishes the trial")
-	TestUtil.check(game.index == 1, "the game moves on after the ring")
+	TestUtil.check(get_nodes_in_group("hazards").size() == 1, "Cassian lays a fire line toward Iset")
+	player.use_wind_push()
+	await process_frame
+	TestUtil.check(get_nodes_in_group("hazards").is_empty(), "wind blows out a fire line")
+
+	# Strikes: 0.6 s keys, the last point needs 3; no absorb -> defeated at once -> finale.
+	for i in 3:
+		player.global_position = cassian.global_position + Vector2(10, 0)
+		cassian.open_window()
+		player.strike()
+		if i == 0:
+			TestUtil.check(is_equal_approx(cassian.prompt.time_left, 0.6), "Cassian's points use 0.6 s keys")
+		if i == 2:
+			TestUtil.check(cassian.prompt.sequence.size() == 3, "the last point needs 3 keys")
+		for k in cassian.prompt.sequence.duplicate():
+			cassian.prompt.press(k)
+	await process_frame
+	TestUtil.check(trial.finished, "Cassian does not absorb: defeated right after the 3rd point")
+	TestUtil.check(game.current_scene_path() == "res://scenes/finale.tscn", "beating Cassian leads to the finale")
 	TestUtil.done(self)

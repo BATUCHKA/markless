@@ -105,8 +105,9 @@ func use_wind_push() -> bool:
 		if to.length() <= PUSH_RANGE and to.dot(facing) > 0.0 and not shot.reflected:
 			shot.reflect()
 	for hazard in get_tree().get_nodes_in_group("hazards"):
-		var to: Vector2 = hazard.global_position - global_position
-		if to.length() <= PUSH_RANGE and hazard.has_method("extinguish"):
+		var d: float = hazard.distance_to_point(global_position) if hazard.has_method("distance_to_point") \
+				else hazard.global_position.distance_to(global_position)
+		if d <= PUSH_RANGE and hazard.has_method("extinguish"):
 			hazard.extinguish()
 	Sfx.play("dash")
 	return true

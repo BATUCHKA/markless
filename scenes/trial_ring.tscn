@@ -1,11 +1,16 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
-[ext_resource type="Script" path="res://scripts/trial_ring.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/duel.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/cassian.tscn" id="4"]
 
 [node name="TrialRing" type="Node2D"]
 script = ExtResource("1")
+map = PackedStringArray("####################", "#..................#", "#.......c..c.......#", "#..................#", "#........B.........#", "#..c............c..#", "#..................#", "#.........P........#", "#..................#", "#.......c..c.......#", "####################")
+boss_scene = ExtResource("4")
+bark = "ring"
+music = "fight"
 
 [node name="World" type="Node2D" parent="."]
 

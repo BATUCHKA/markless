@@ -21,7 +21,7 @@ func setup(a: Arena, line_cells: Array[Vector2i], colour: Color, warn_time := 0.
 	active = active_time
 	can_extinguish = extinguishable
 	add_to_group("hazards")
-	z_index = 1
+	z_index = -9   # on the floor, under people
 	if not cells.is_empty():
 		global_position = arena.cell_center(cells[0])
 	queue_redraw()
@@ -46,6 +46,13 @@ static func cells_toward(a: Arena, from: Vector2, to: Vector2, length: int) -> A
 				break
 	return out
 
+## Distance from `pos` to the nearest cell of the line (wind push uses it).
+func distance_to_point(pos: Vector2) -> float:
+	var best := INF
+	for cell in cells:
+		best = minf(best, arena.cell_center(cell).distance_to(pos))
+	return best
+
 func extinguish() -> void:
 	if can_extinguish:
 		queue_free()
@@ -65,7 +72,7 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	var on := t >= warn
 	var c := tint
-	c.a = 0.85 if on else 0.25 + 0.2 * sin(t * 30.0)
+	c.a = 0.6 if on else 0.2 + 0.15 * sin(t * 30.0)
 	for cell in cells:
 		var centre := arena.cell_center(cell) - global_position
 		var r := Rect2(centre - Vector2(7, 7), Vector2(14, 14)) if on else Rect2(centre - Vector2(5, 5), Vector2(10, 10))
