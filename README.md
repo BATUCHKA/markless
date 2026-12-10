@@ -1,8 +1,8 @@
 # ТАМГАГҮЙ (Markless)
 
 A short top-down pixel game made in Godot 4 as a final project.
-Iset, a servant with no magic mark, enters a deadly noble trial in a dead heir's armour —
-and wins three duels against element-wielding nobles **without a weapon**: she strikes the points
+Iset, a girl with no magic mark ("powerless"), enters the mages' trial in a borrowed bronze helmet —
+and wins four duels against element mages **without a weapon**: she strikes the points
 where their power flows, and each win lets her absorb that element.
 
 ## Run it
@@ -23,8 +23,8 @@ Open the folder in **Godot 4.7** and press **F5** (or `Godot --path .`).
 **Demo tip:** press Esc → N to jump to the next chapter.
 
 ## Chapters
-Prologue → Trial 1 duel vs the **Sand noble** (absorb sand) → camp → Trial 2 duel vs the **Wind noble**
-(absorb wind) → camp → Trial 3 duel vs the **Lightning noble** (absorb lightning) → camp →
+Prologue → Trial 1 duel vs the **Sand mage** (absorb sand) → camp → Trial 2 duel vs the **Wind mage**
+(absorb wind) → camp → Trial 3 duel vs the **Lightning mage** (absorb lightning) → camp →
 Trial 4 duel vs **Cassian** (fire) → Finale *Unmasked* → epilogue → credits.
 
 ## Process (for the teacher)
