@@ -105,8 +105,9 @@ func _initialize() -> void:
 	boss.set_physics_process(false)
 	TestUtil.check(boss.performed.size() >= 1 and not boss.performed.has("") , "never performs an empty attack")
 
-	# Third point -> absorb -> defeated.
+	# Last strike (HP 2 left) -> absorb -> defeated.
 	boss.points_closed = 2
+	boss.hp = Boss.POINT_DAMAGE
 	boss.defeated.connect(func(): defeated += 1)
 	boss.open_window()
 	player.global_position = arena.cell_center(Vector2i(5, 2))
@@ -128,6 +129,7 @@ func _initialize() -> void:
 	c.defeated.connect(func(): c_def[0] += 1)
 	await process_frame
 	c.set_physics_process(false)
+	c.hp = Boss.POINT_DAMAGE
 	c.global_position = arena.cell_center(Vector2i(6, 3))
 	player.global_position = arena.cell_center(Vector2i(5, 3))
 	c.open_window()
@@ -138,7 +140,8 @@ func _initialize() -> void:
 	TestUtil.check(Engine.time_scale == 1.0, "time runs normally after the duel")
 
 	# Final review fixes.
-	game.duel_points = 3   # restarted (pause R / died) after the last point, before Game.next()
+	game.duel_points = 3   # restarted (pause R / died) after the last hit, before Game.next()
+	game.duel_damage = 99
 	var done_boss := _boss()
 	var done_def := [0]
 	done_boss.defeated.connect(func(): done_def[0] += 1)
@@ -147,6 +150,7 @@ func _initialize() -> void:
 	done_boss.queue_free()
 
 	game.duel_points = 0
+	game.duel_damage = 0
 	var b2 := _boss()
 	await process_frame
 	b2.set_physics_process(false)
@@ -197,6 +201,45 @@ func _initialize() -> void:
 	var late := _boss()
 	await process_frame
 	TestUtil.check(late.attack_cooldown < base_cd * 0.85, "later mages attack faster (%.2f vs %.2f)" % [late.attack_cooldown, base_cd])
+	game.index = 0
+	# HP: 6 at the first mage, +3 per mage beaten; strikes take 2, her skills 1.
+	game.index = 0
+	game.duel_points = 0
+	game.duel_damage = 0
+	var h := _boss()
+	await process_frame
+	h.set_physics_process(false)
+	TestUtil.check(h.max_hp == 6 and h.hp == 6, "the first mage has 6 HP")
+	h.take_hit(1)
+	TestUtil.check(h.hp == 5 and h.window_left > 0.0 and game.duel_damage == 1, "a skill hit takes 1 HP and dazes him")
+	h.window_left = 0.0
+	player.hp = 3
+	player.invulnerable_time = 0.0
+	h.global_position = arena.cell_center(Vector2i(10, 3))
+	player.global_position = arena.cell_center(Vector2i(9, 3))
+	h.open_window()
+	h.try_strike(player)
+	h.prompt.press(h.prompt.sequence[0])
+	TestUtil.check(h.hp == 5 - Boss.POINT_DAMAGE, "a strike takes %d HP" % Boss.POINT_DAMAGE)
+	h.points_closed = 5
+	TestUtil.check(not h.is_blocked(h.attack_order[-1]), "his last attack is never blocked (he can always fight on)")
+	h.daze_left = 0.0
+	h.open_window()
+	h.try_strike(player)
+	TestUtil.check(h.prompt.sequence.size() == 3, "the key test never gets longer than 3 keys")
+	h.prompt.cancel()
+	h.window_left = 0.0
+	var h_def := [0]
+	h.defeated.connect(func(): h_def[0] += 1)
+	h.take_hit(h.hp)
+	TestUtil.check(h.beaten and h.hp == 0, "HP 0 beats him")
+	h.queue_free()
+	game.index = game.CHAPTERS.find("res://scenes/trial_ring.tscn")
+	game.duel_damage = 0
+	var late_hp := _boss()
+	await process_frame
+	TestUtil.check(late_hp.max_hp == 6 + 3 * 3, "each mage beaten adds 3 HP (Cassian: 15)")
+	late_hp.queue_free()
 	game.index = 0
 	TestUtil.done(self)
 

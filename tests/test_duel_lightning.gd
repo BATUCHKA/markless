@@ -82,12 +82,15 @@ func _initialize() -> void:
 	TestUtil.check(is_equal_approx(boss.prompt.time_left, 0.7), "lightning points use 0.7 s keys")
 	for k in boss.prompt.sequence.duplicate():
 		boss.prompt.press(k)
-	for i in 2:
+	for i in 10:   # strike until his HP is gone
+		if boss.beaten:
+			break
+		boss.daze_left = 0.0
 		player.global_position = boss.global_position + Vector2(10, 0)
 		boss.open_window()
 		player.strike()
 		for k in boss.prompt.sequence.duplicate():
 			boss.prompt.press(k)
 	await create_timer(Boss.ABSORB_TIME + 0.3).timeout
-	TestUtil.check(trial.finished, "three strikes win the lightning duel")
+	TestUtil.check(trial.finished, "strikes until his HP is gone win the lightning duel")
 	TestUtil.done(self)

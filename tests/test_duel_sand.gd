@@ -15,7 +15,7 @@ func _initialize() -> void:
 	var player = trial.player
 	TestUtil.check(player != null and boss != null and boss.is_in_group("bosses"), "the sand duel spawns Iset and the sand noble")
 	TestUtil.check(boss.key_time == 1.0 and boss.attack_order == ["shot", "spikes", "storm"], "sand noble: 1.0 s keys, points shot -> spikes -> storm")
-	TestUtil.check(trial.hud.get_node("Objective").text == "Цэг: 0/3", "objective shows the points")
+	TestUtil.check(trial.hud.get_node("Objective").text == "Шидтэний амь: 6/6", "objective shows the points")
 	TestUtil.check(trial.arena.rows[0].length() * Arena.TILE > 320 and trial.arena.rows.size() * Arena.TILE > 180, "the duel arena is bigger than the screen (colosseum)")
 	var cam := player.get_node_or_null("Camera") as Camera2D
 	TestUtil.check(cam != null and cam.enabled, "the camera follows Iset")
@@ -44,7 +44,7 @@ func _initialize() -> void:
 
 	# Dying keeps closed points.
 	_close_point(boss, player)
-	TestUtil.check(boss.points_closed == 1 and trial.hud.get_node("Objective").text == "Цэг: 1/3", "a strike closes a point and the objective follows")
+	TestUtil.check(boss.points_closed == 1 and trial.hud.get_node("Objective").text == "Шидтэний амь: 4/6", "a strike takes 2 HP and the HUD follows")
 	trial._on_player_died()
 	TestUtil.check(game.duel_points == 1, "dying keeps closed points")
 

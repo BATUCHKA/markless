@@ -14,6 +14,8 @@ class StubBoss extends Node2D:
 	var stunned := 0
 	func stun() -> void:
 		stunned += 1
+	func take_hit(_amount := 1) -> void:   # a reflected / friendly shot: dazed (and hurt)
+		stunned += 1
 
 var arena
 var world: Node2D

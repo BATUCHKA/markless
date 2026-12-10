@@ -65,7 +65,7 @@ func _physics_process(delta: float) -> void:
 	if reflected:
 		var boss := _near("bosses", FRIENDLY_RADIUS)
 		if boss:
-			boss.stun()
+			boss.take_hit(Boss.SKILL_DAMAGE)
 			queue_free()
 		return
 	var player := _near("player", hit_radius)

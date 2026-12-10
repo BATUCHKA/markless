@@ -13,8 +13,14 @@ signal point_closed(points: int)
 signal strike_failed
 signal window_opened
 signal defeated
+signal hp_changed(hp: int, max_hp: int)
 
-const POINTS := 3
+const POINTS := 3                         # points that block an attack (his last attack is never blocked)
+const BASE_HP := 6                        # the first mage; +HP_PER_LEVEL for every mage Iset beat before
+const HP_PER_LEVEL := 3
+const POINT_DAMAGE := 2                   # a struck point
+const SKILL_DAMAGE := 1                   # her sand shot / wind blade / bolt / a reflected shot
+const MAX_KEYS := 3                       # the key test never gets longer than this
 const WINDOW_TIME := 2.5                  # after the big attack, or when stunned
 const SMALL_WINDOW := 1.5                 # after any other attack
 const KNOCKBACK := 40.0
@@ -36,6 +42,8 @@ var arena: Arena
 var points_closed := 0
 var window_left := 0.0
 var beaten := false
+var max_hp := BASE_HP
+var hp := BASE_HP
 var daze_left := 0.0
 var hit_flash := 0.0                      # seconds of red-white flash after Iset's skill hits him
 var prompt := StrikePrompt.new()
@@ -75,14 +83,16 @@ func _ready() -> void:
 		_glow.z_index = 5
 		_glow.visible = false
 		add_child(_glow)
-	if points_closed >= POINTS:
-		# Restarted after the last point but before the next chapter: the duel is already won.
+	max_hp = BASE_HP + HP_PER_LEVEL * _game().powers().size()
+	hp = maxi(max_hp - _game().duel_damage, 0)
+	if hp <= 0:
+		# Restarted after the last hit but before the next chapter: the duel is already won.
 		beaten = true
 		defeated.emit.call_deferred()
 
 func is_blocked(attack: String) -> bool:
 	var i := attack_order.find(attack)
-	return i >= 0 and i < points_closed
+	return i >= 0 and i < mini(points_closed, attack_order.size() - 1)
 
 ## The strongest attack that is not blocked yet ("" when all are).
 func big_attack() -> String:
@@ -94,6 +104,10 @@ func big_attack() -> String:
 ## Each closed point makes the boss faster: cooldowns are multiplied by this.
 func cooldown_scale() -> float:
 	return 1.0 / (1.0 + ANGER_PER_POINT * points_closed)
+
+## Seconds between his attacks right now (subclasses may speed up, e.g. Cassian's fury).
+func current_cooldown() -> float:
+	return attack_cooldown * cooldown_scale()
 
 ## Tired after a big attack, or stunned by Iset's power: open for a strike.
 func open_window(time := WINDOW_TIME) -> void:
@@ -121,7 +135,7 @@ func try_strike(player: Node2D) -> bool:
 	_striker = player
 	if player.has_signal("died") and not player.died.is_connected(prompt.cancel):
 		player.died.connect(prompt.cancel)   # dying mid-test ends it (and the slow motion)
-	prompt.start(points_closed + 1, key_time)
+	prompt.start(mini(points_closed + 1, MAX_KEYS), key_time)
 	return true
 
 func _on_strike_succeeded() -> void:
@@ -132,7 +146,7 @@ func _on_strike_succeeded() -> void:
 		# The point fed this attack: it stops now, not when its time runs out.
 		_busy_left = 0.0
 		_current_attack = ""
-		_cooldown_left = attack_cooldown * cooldown_scale()
+		_cooldown_left = current_cooldown()
 	_sfx("hurt")
 	Fx.spawn(get_parent(), "fx_strike_hit.png", 4, global_position + Vector2(0, -8), 0.3, 6)
 	if strips:
@@ -141,12 +155,30 @@ func _on_strike_succeeded() -> void:
 		_striker.strips.play("strike", 0.45)
 	daze_left = DAZE_TIME
 	point_closed.emit(points_closed)
-	if points_closed >= POINTS:
-		beaten = true
-		if absorbs:
-			_absorb()
-		else:
-			defeated.emit()
+	_damage(POINT_DAMAGE)
+	if beaten:
+		daze_left = 0.0
+
+## Her skill hit him: dazed (open) and SKILL_DAMAGE off his HP.
+func take_hit(amount := SKILL_DAMAGE) -> void:
+	if beaten:
+		return
+	stun()
+	_damage(amount)
+
+func _damage(amount: int) -> void:
+	hp = maxi(hp - amount, 0)
+	_game().duel_damage += amount
+	hp_changed.emit(hp, max_hp)
+	queue_redraw()
+	if hp > 0 or beaten:
+		return
+	beaten = true
+	window_left = 0.0
+	if absorbs:
+		_absorb()
+	else:
+		defeated.emit()
 
 func _on_strike_failed() -> void:
 	window_left = 0.0
@@ -213,7 +245,7 @@ func _start_next_attack() -> void:
 	_busy_left = maxf(_perform(attack), 0.01)
 
 func _attack_finished() -> void:
-	_cooldown_left = attack_cooldown * cooldown_scale()
+	_cooldown_left = current_cooldown()
 	# Every attack tires the mage; the big one tires him longest.
 	open_window(WINDOW_TIME if _current_attack == big_attack() else SMALL_WINDOW)
 	_current_attack = ""
@@ -280,6 +312,15 @@ func _animate(delta: float) -> void:
 		else:
 			strips.stop()
 	strips.apply(sprite, delta, base_frame)
+
+## His HP bar, over his head.
+func _draw() -> void:
+	if max_hp <= 0 or beaten:
+		return
+	var w := 22.0
+	var top := Vector2(-w / 2.0, -36)
+	draw_rect(Rect2(top - Vector2(1, 1), Vector2(w + 2, 5)), Color(0.12, 0.07, 0.05))
+	draw_rect(Rect2(top, Vector2(w * hp / float(max_hp), 3)), colour.lightened(0.2))
 
 ## Override: called every physics frame while `attack` is still running.
 func _during_attack(_attack: String, _delta: float) -> void:

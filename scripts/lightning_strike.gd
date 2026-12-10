@@ -40,7 +40,7 @@ func _land() -> void:
 		Fx.spawn(get_parent(), "fx_bolt.png", 4, global_position + Vector2(0, -20), BOLT, 4)
 		get_node("/root/Sfx").play("hurt")
 		if is_instance_valid(friendly_target) and friendly_target.global_position.distance_to(global_position) <= HIT_RADIUS * 1.5:
-			friendly_target.stun()
+			friendly_target.take_hit(Boss.SKILL_DAMAGE)
 		return
 	var rod: Node2D = null
 	for w in get_tree().get_nodes_in_group("sand_walls"):

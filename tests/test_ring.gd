@@ -42,18 +42,43 @@ func _initialize() -> void:
 	await process_frame
 	TestUtil.check(get_nodes_in_group("hazards").is_empty(), "wind blows out a fire line")
 
-	# Strikes: 0.6 s keys, the last point needs 3; no absorb -> defeated at once -> finale.
-	for i in 3:
+	# Fury: at half HP or less he fights harder.
+	TestUtil.check(cassian.max_hp == 15 and not cassian.furious(), "Cassian has 15 HP and starts calm")
+	var calm_cd: float = cassian.current_cooldown()
+	cassian.take_hit(8)
+	cassian.window_left = 0.0
+	cassian.daze_left = 0.0
+	TestUtil.check(cassian.furious() and cassian.current_cooldown() < calm_cd * 0.75, "at half HP he is furious and attacks much faster")
+	for r in get_nodes_in_group("hazards"):
+		r.queue_free()
+	await process_frame
+	cassian._perform("burst")
+	await process_frame
+	TestUtil.check(trial.world.get_children().filter(func(h): return h is RingWave and not h.is_queued_for_deletion()).size() == 2, "furious: his burst sends two rings")
+	for r in trial.world.get_children().filter(func(h): return h is RingWave):
+		r.queue_free()
+	for p in get_nodes_in_group("projectiles"):
+		p.queue_free()
+	await process_frame
+	cassian._perform("fireball")
+	await process_frame
+	TestUtil.check(get_nodes_in_group("projectiles").size() == 5, "furious: five fireballs")
+	for p in get_nodes_in_group("projectiles"):
+		p.queue_free()
+
+	# Strikes: 0.6 s keys, never more than 3; no absorb -> defeated at once -> finale.
+	for i in 12:
+		if cassian.beaten:
+			break
+		cassian.daze_left = 0.0
 		player.global_position = cassian.global_position + Vector2(10, 0)
 		cassian.open_window()
 		player.strike()
 		if i == 0:
 			TestUtil.check(is_equal_approx(cassian.prompt.time_left, 0.6), "Cassian's points use 0.6 s keys")
-		if i == 2:
-			TestUtil.check(cassian.prompt.sequence.size() == 3, "the last point needs 3 keys")
 		for k in cassian.prompt.sequence.duplicate():
 			cassian.prompt.press(k)
 	await process_frame
-	TestUtil.check(trial.finished, "Cassian does not absorb: defeated right after the 3rd point")
+	TestUtil.check(trial.finished, "Cassian does not absorb: defeated as soon as his HP is gone")
 	TestUtil.check(game.current_scene_path() == "res://scenes/finale.tscn", "beating Cassian leads to the finale")
 	TestUtil.done(self)
