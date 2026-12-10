@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Bottom bar: hearts for HP, a rock icon with the stone count, and the current objective.
+## Bottom bar: hearts for HP and the current objective.
 
 const HEART := preload("res://assets/dungeon/ui_heart_full.png")
 
@@ -29,8 +29,3 @@ func _refresh() -> void:
 	var hearts := $Bar/Hearts.get_children()
 	for i in hearts.size():
 		hearts[i].modulate.a = 1.0 if i < player.hp else 0.25
-	$Bar/Stones.text = "x%d" % player.stones
-
-func show_stones(on: bool) -> void:
-	$Bar/RockIcon.visible = on
-	$Bar/Stones.visible = on

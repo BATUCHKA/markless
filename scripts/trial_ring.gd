@@ -29,8 +29,6 @@ func _ready() -> void:
 		jar.position = arena.cell_center(cell)
 		world.add_child(jar)
 	spawn_player()
-	hud.show_stones(false)   # stones are useless against fire
-	player.can_throw = false
 	cassian = CASSIAN_SCENE.instantiate()
 	cassian.arena = arena
 	cassian.position = arena.cell_center(arena.cells["C"][0])

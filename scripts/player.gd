@@ -1,24 +1,27 @@
 extends CharacterBody2D
-## Nara. She cannot attack: she can only move, dash, throw stones and use levers.
+## Iset. No weapon: she dodges, strikes a boss's points (J -> key test) and, once absorbed,
+## raises a sand wall (Q) and pushes with wind (E).
 
 signal died
-signal changed  # HP or stones changed (the HUD listens)
+signal changed  # HP changed (the HUD listens)
 
 const SPEED := 80.0
 const DASH_SPEED := 220.0
 const DASH_TIME := 0.15
 const DASH_COOLDOWN := 1.0
 const MAX_HP := 3
-const MAX_STONES := 5
-const START_STONES := 3
 const HURT_INVULNERABLE := 0.8
-const THROW_RANGE := 96.0
-const STONE_SCENE := preload("res://scenes/stone.tscn")
+const STRIKE_RANGE := 20.0
+const WALL_COOLDOWN := 4.0
+const PUSH_COOLDOWN := 2.0
+const PUSH_RANGE := 40.0
 
-var arena: Arena                  # set by the trial, used to find rubble
-var can_throw := true             # the ring turns this off
+var arena: Arena                  # set by the trial
 var hp := MAX_HP
-var stones := START_STONES
+var powers: Array = []            # absorbed elements: "sand", "wind"
+var wall_cooldown_left := 0.0
+var wind_cooldown_left := 0.0
+var _wall: Node2D = null
 var facing := Vector2.DOWN
 var dash_left := 0.0              # seconds of dash remaining
 var dash_cooldown_left := 0.0
@@ -28,9 +31,14 @@ var anim_time := 0.0
 
 @onready var sprite: Sprite2D = $Sprite
 
+func _ready() -> void:
+	powers = Game.powers()
+
 func _physics_process(delta: float) -> void:
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
 	invulnerable_time = maxf(invulnerable_time - delta, 0.0)
+	wall_cooldown_left = maxf(wall_cooldown_left - delta, 0.0)
+	wind_cooldown_left = maxf(wind_cooldown_left - delta, 0.0)
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if dash_left > 0.0:
@@ -42,17 +50,18 @@ func _physics_process(delta: float) -> void:
 			facing = input
 	move_and_slide()  # slides along walls, so a dash can never end inside one
 
-	_check_rubble()
 	_animate(delta, velocity != Vector2.ZERO)
 	sprite.visible = invulnerable_time <= 0.0 or int(invulnerable_time * 20) % 2 == 0
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("dash"):
 		dash(facing)
-	elif event.is_action_pressed("throw"):
-		throw_at(get_global_mouse_position())
+	elif event.is_action_pressed("strike"):
+		strike()
+	elif event.is_action_pressed("sand_wall"):
+		use_sand_wall()
 	elif event.is_action_pressed("interact"):
-		_interact()
+		use_wind_push()
 
 func dash(dir: Vector2) -> void:
 	if dash_cooldown_left > 0.0 or dir == Vector2.ZERO:
@@ -63,20 +72,48 @@ func dash(dir: Vector2) -> void:
 	dash_cooldown_left = DASH_COOLDOWN
 	invulnerable_time = maxf(invulnerable_time, DASH_TIME)
 
-## Throws a stone toward target (at most THROW_RANGE away). False if no stones.
-func throw_at(target: Vector2) -> bool:
-	if stones <= 0 or not can_throw:
+## Starts a point strike on the nearest boss (only works during its open window, up close).
+func strike() -> bool:
+	var best: Node2D = null
+	for boss in get_tree().get_nodes_in_group("bosses"):
+		if best == null or boss.global_position.distance_to(global_position) < best.global_position.distance_to(global_position):
+			best = boss
+	if best == null or not best.has_method("try_strike"):
 		return false
-	stones -= 1
-	var offset := target - global_position
-	if offset.length() > THROW_RANGE:
-		offset = offset.normalized() * THROW_RANGE
-	var stone = STONE_SCENE.instantiate()
-	get_parent().add_child(stone)
-	stone.launch(global_position, global_position + offset)
-	Sfx.play("throw")
-	changed.emit()
+	return best.try_strike(self)
+
+## Raises a sand wall one tile in front of her. One wall at a time.
+func use_sand_wall() -> bool:
+	if not powers.has("sand") or wall_cooldown_left > 0.0:
+		return false
+	if is_instance_valid(_wall):
+		_wall.queue_free()
+	_wall = SandWall.new()
+	get_parent().add_child(_wall)
+	_wall.global_position = global_position + facing.normalized() * 16.0
+	wall_cooldown_left = WALL_COOLDOWN
+	Sfx.play("dash")
 	return true
+
+## Blows shots back and fire lines out, in front of her.
+func use_wind_push() -> bool:
+	if not powers.has("wind") or wind_cooldown_left > 0.0:
+		return false
+	wind_cooldown_left = PUSH_COOLDOWN
+	for shot in get_tree().get_nodes_in_group("projectiles"):
+		var to: Vector2 = shot.global_position - global_position
+		if to.length() <= PUSH_RANGE and to.dot(facing) > 0.0 and not shot.reflected:
+			shot.reflect()
+	for hazard in get_tree().get_nodes_in_group("hazards"):
+		var to: Vector2 = hazard.global_position - global_position
+		if to.length() <= PUSH_RANGE and hazard.has_method("extinguish"):
+			hazard.extinguish()
+	Sfx.play("dash")
+	return true
+
+## Pushed by a hit or a gust. Slides, so it never ends inside a wall.
+func knock(offset: Vector2) -> void:
+	move_and_collide(offset)
 
 func hurt(amount: int) -> void:
 	if invulnerable_time > 0.0 or hp <= 0:
@@ -87,24 +124,6 @@ func hurt(amount: int) -> void:
 	changed.emit()
 	if hp == 0:
 		died.emit()
-
-func _check_rubble() -> void:
-	if arena and arena.char_at(global_position) == "R" and stones < MAX_STONES:
-		stones = MAX_STONES
-		Sfx.play("lever")
-		changed.emit()
-
-## Uses the closest lever (or anything in group "interactable") within 20 px.
-func _interact() -> void:
-	var best = null
-	var best_dist := 20.0
-	for thing in get_tree().get_nodes_in_group("interactable"):
-		var d: float = thing.global_position.distance_to(global_position)
-		if d <= best_dist:
-			best = thing
-			best_dist = d
-	if best:
-		best.interact()
 
 ## Sprite strip: frames 0-3 = idle, 4-7 = run. Faces right; flipped when facing left.
 func _animate(delta: float, moving: bool) -> void:

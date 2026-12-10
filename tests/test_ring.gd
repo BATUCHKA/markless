@@ -86,7 +86,6 @@ func _initialize() -> void:
 	root.add_child(trial)
 	await process_frame
 	TestUtil.check(trial.get_tree().get_nodes_in_group("jars").size() >= 4, "the ring has flasks")
-	TestUtil.check(not trial.player.throw_at(Vector2(100, 100)), "no stone throwing in the ring")
 	trial.cassian.defeated.emit()
 	await process_frame
 	TestUtil.check(trial.finished, "beating Cassian finishes the trial")
