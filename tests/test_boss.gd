@@ -81,6 +81,7 @@ func _initialize() -> void:
 
 	# The boss attacks on its own; its big attack opens a window.
 	boss.points_closed = 0
+	boss.daze_left = 0.0
 	boss.set_physics_process(true)
 	player.global_position = arena.cell_center(Vector2i(15, 2))
 	var saw_window := false
@@ -169,6 +170,16 @@ func _initialize() -> void:
 	b3.try_strike(player)
 	b3.prompt.press(b3.prompt.sequence[0])
 	TestUtil.check(b3.is_blocked("a") and b3._busy_left <= 0.0 and b3._current_attack == "", "closing a point cuts off that attack if it is still running (M3)")
+	TestUtil.check(b3.daze_left > 0.0, "a struck point leaves the boss dazed")
+	TestUtil.check(player.strips.current == "strike", "Iset plays her strike when the point is hit")
+	b3.set_physics_process(true)
+	b3._cooldown_left = 0.0
+	var n_before: int = b3.performed.size()
+	await TestUtil.frames(self, 20)
+	TestUtil.check(b3.performed.size() == n_before, "a dazed boss does not attack")
+	await create_timer(Boss.DAZE_TIME + 0.3).timeout
+	TestUtil.check(b3.daze_left <= 0.0 and b3.performed.size() > n_before, "the daze wears off and he fights again")
+	b3.set_physics_process(false)
 	TestUtil.done(self)
 
 func _boss() -> TestBoss:

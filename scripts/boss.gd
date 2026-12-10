@@ -19,6 +19,7 @@ const WINDOW_TIME := 2.0
 const KNOCKBACK := 40.0
 const ABSORB_TIME := 1.5
 const ANGER_PER_POINT := 0.25
+const DAZE_TIME := 1.2                    # after a point is struck: reeling, no attacks
 
 # --- per boss (set by subclasses) ---
 var key_time := 1.0                       # seconds per key in the strike test
@@ -32,6 +33,7 @@ var arena: Arena
 var points_closed := 0
 var window_left := 0.0
 var beaten := false
+var daze_left := 0.0
 var prompt := StrikePrompt.new()
 
 var _cooldown_left := 1.0
@@ -43,6 +45,7 @@ var _anim := 0.0
 var strips: Strips                        # optional attack/tired/hit/drained art (see sheet)
 var sheet := ""                           # art prefix, e.g. "noble_sand" -> noble_sand_attack.png ...
 var _glow: Sprite2D
+var _stars := DazeStars.new()
 
 func _ready() -> void:
 	add_to_group("bosses")
@@ -53,6 +56,10 @@ func _ready() -> void:
 	var sprite := get_node_or_null("Sprite") as Sprite2D
 	if sprite:
 		strips = Strips.new(sprite, sheet, ["attack", "tired", "hit", "drained", "blink"])
+	_stars.position = Vector2(0, -24)
+	_stars.z_index = 6
+	_stars.visible = false
+	add_child(_stars)
 	var glow_tex := Fx.tex("fx_point_glow.png")
 	if glow_tex:
 		_glow = Sprite2D.new()
@@ -117,6 +124,9 @@ func _on_strike_succeeded() -> void:
 	Fx.spawn(get_parent(), "fx_strike_hit.png", 4, global_position + Vector2(0, -8), 0.3, 6)
 	if strips:
 		strips.play("hit", 0.35)
+	if is_instance_valid(_striker) and _striker.get("strips"):
+		_striker.strips.play("strike", 0.45)
+	daze_left = DAZE_TIME
 	point_closed.emit(points_closed)
 	if points_closed >= POINTS:
 		beaten = true
@@ -160,6 +170,10 @@ func _absorb() -> void:
 func _physics_process(delta: float) -> void:
 	_animate(delta)
 	if beaten or prompt.active:
+		velocity = Vector2.ZERO
+		return
+	if daze_left > 0.0:
+		daze_left = maxf(daze_left - delta, 0.0)
 		velocity = Vector2.ZERO
 		return
 	if window_left > 0.0:
@@ -215,7 +229,8 @@ func _animate(delta: float) -> void:
 	var sprite := get_node_or_null("Sprite") as Sprite2D
 	if sprite == null:
 		return
-	var open := window_left > 0.0 or prompt.active
+	var open := window_left > 0.0 or prompt.active or daze_left > 0.0
+	_stars.visible = daze_left > 0.0 and not beaten
 	sprite.modulate = colour.lightened(0.5) if window_left > 0.0 and (strips == null or not strips.strips.has("tired")) else Color.WHITE
 	if _glow:
 		_glow.visible = window_left > 0.0 and not prompt.active

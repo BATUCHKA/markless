@@ -35,10 +35,16 @@ var anim_time := 0.0
 
 @onready var sprite: Sprite2D = $Sprite
 var strips: Strips                # strike / hurt / dash / cast / blink art (optional)
+var _stars := DazeStars.new()     # over her head while she reels from a hit
+var _reel_left := 0.0
 
 func _ready() -> void:
 	powers = Game.powers()
 	strips = Strips.new(sprite, "nara", ["strike", "hurt", "dash", "cast", "blink"])
+	_stars.position = Vector2(0, -24)
+	_stars.z_index = 6
+	_stars.visible = false
+	add_child(_stars)
 
 func _physics_process(delta: float) -> void:
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
@@ -46,6 +52,8 @@ func _physics_process(delta: float) -> void:
 	wall_cooldown_left = maxf(wall_cooldown_left - delta, 0.0)
 	wind_cooldown_left = maxf(wind_cooldown_left - delta, 0.0)
 	blink_cooldown_left = maxf(blink_cooldown_left - delta, 0.0)
+	_reel_left = maxf(_reel_left - delta, 0.0)
+	_stars.visible = _reel_left > 0.0
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if dash_left > 0.0:
@@ -162,6 +170,7 @@ func hurt(amount: int) -> void:
 	hp = maxi(hp - amount, 0)
 	invulnerable_time = HURT_INVULNERABLE
 	strips.play("hurt", 0.3)
+	_reel_left = HURT_INVULNERABLE
 	Sfx.play("hurt")
 	changed.emit()
 	if hp == 0:
