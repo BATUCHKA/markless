@@ -13,7 +13,7 @@ Open the folder in **Godot 4.7** and press **F5** (or `Godot --path .`).
 |---|---|---|
 | WASD / arrows | move | алхах |
 | Space | dash · next line | зугтах · дараагийн мөр |
-| J | strike a glowing point | цэг цохих |
+| J · left mouse | strike a point | цэг цохих |
 | J K L I | the key test that appears | гарч ирсэн товчийг дарах |
 | Q | the sand skill you picked (wall / shot / cloak) | элсний ур чадвар |
 | E | the wind skill you picked (push / blade / stride) | салхины ур чадвар |

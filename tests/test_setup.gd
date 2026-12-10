@@ -7,4 +7,8 @@ func _initialize() -> void:
 	TestUtil.check(not InputMap.has_action("throw"), "no throw action any more")
 	TestUtil.check(ResourceLoader.exists("res://assets/ui/PressStart2P.ttf"), "pixel font imported")
 	TestUtil.check(ProjectSettings.get_setting("display/window/size/viewport_width") == 320, "viewport is 320 wide")
+	var left_click := InputEventMouseButton.new()
+	left_click.button_index = MOUSE_BUTTON_LEFT
+	left_click.pressed = true
+	TestUtil.check(InputMap.event_is_action(left_click, "strike"), "left mouse button strikes (same as J)")
 	TestUtil.done(self)
