@@ -1,14 +1,17 @@
 class_name StrikePrompt
 extends Node
 ## The key-press test of a point strike. Shows random keys (J/K/L/I); press them in order,
-## each within `time_per_key` real seconds. The game runs in slow motion while it shows.
+## each within `time_per_key` real seconds. The world stops while it shows, and the clock
+## only starts after READ_TIME, so there is a moment to see which key it is.
 ## Knows nothing about bosses: it only says succeeded or failed.
 
 signal succeeded
 signal failed
 
 const KEYS := ["J", "K", "L", "I"]
-const SLOW := 0.3
+const FROZEN := 0.0          # Engine.time_scale while the prompt shows
+const READ_TIME := 0.6       # real seconds before the clock starts
+const MAX_FRAME := 0.1       # a longer gap (pause menu, hitch) counts as this much
 const KEYCODES := {KEY_J: "J", KEY_K: "K", KEY_L: "L", KEY_I: "I"}
 
 var sequence: Array[String] = []
@@ -16,6 +19,8 @@ var index := 0
 var time_left := 0.0
 var active := false
 var time_per_key := 1.0
+var read_left := 0.0
+var _last_usec := 0
 
 var _layer := CanvasLayer.new()
 var _label := Label.new()
@@ -67,8 +72,10 @@ func start(length: int, per_key: float, rng_seed: int = -1) -> void:
 	index = 0
 	time_per_key = per_key
 	time_left = per_key
+	read_left = READ_TIME
 	active = true
-	Engine.time_scale = SLOW
+	_last_usec = Time.get_ticks_usec()
+	Engine.time_scale = FROZEN
 	_show()
 
 ## One key pressed. Only J/K/L/I count; anything else is ignored.
@@ -85,17 +92,25 @@ func press(key: String) -> void:
 	else:
 		_show()
 
-## Counts down in real seconds (not slowed down).
+## Counts down in real seconds: first the read time, then the key's time.
 func tick(real_delta: float) -> void:
 	if not active:
 		return
+	if read_left > 0.0:
+		var used := minf(read_left, real_delta)
+		read_left -= used
+		real_delta -= used
 	time_left -= real_delta
 	if time_left <= 0.0:
 		_end(false)
 
 func _process(delta: float) -> void:
+	# The world is stopped (time_scale 0, so delta is 0): measure real time instead.
+	var now := Time.get_ticks_usec()
+	var real := minf((now - _last_usec) / 1e6, MAX_FRAME)
+	_last_usec = now
 	if active:
-		tick(delta / Engine.time_scale)
+		tick(real)
 		_bar.value = clampf(time_left / time_per_key, 0.0, 1.0)
 
 func _unhandled_input(event: InputEvent) -> void:

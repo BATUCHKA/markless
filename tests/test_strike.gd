@@ -13,7 +13,9 @@ func _initialize() -> void:
 
 	p.start(1, 1.0, 7)
 	TestUtil.check(p.sequence.size() == 1 and StrikePrompt.KEYS.has(p.sequence[0]), "1-key prompt uses J/K/L/I")
-	TestUtil.check(is_equal_approx(Engine.time_scale, 0.3), "slow motion while the prompt shows")
+	TestUtil.check(Engine.time_scale == 0.0, "the world stops while the prompt shows")
+	p.tick(StrikePrompt.READ_TIME - 0.05)
+	TestUtil.check(is_equal_approx(p.time_left, 1.0), "the clock waits a moment so she can read the key")
 	p.press(p.sequence[0])
 	TestUtil.check(ok == 1 and bad == 0 and not p.active, "right key -> success")
 	TestUtil.check(Engine.time_scale == 1.0, "time scale restored after success")
@@ -30,6 +32,7 @@ func _initialize() -> void:
 	TestUtil.check(bad == 1 and not p.active, "wrong key -> fail")
 
 	p.start(1, 0.8, 7)
+	p.tick(StrikePrompt.READ_TIME)
 	p.tick(0.5)
 	TestUtil.check(bad == 1, "not failed before the time runs out")
 	p.tick(0.31)
