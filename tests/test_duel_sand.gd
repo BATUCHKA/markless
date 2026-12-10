@@ -1,0 +1,59 @@
+extends SceneTree
+## Run: tests/run.sh tests/test_duel_sand.gd
+## Trial 1: the duel against the Sand noble.
+
+func _initialize() -> void:
+	var game = root.get_node("Game")
+	game.dry_run = true
+	game.index = 1
+	game.duel_points = 0
+	var trial = load("res://scenes/trial_sand.tscn").instantiate()
+	trial.skip_dialogue = true
+	root.add_child(trial)
+	await process_frame
+	var boss = trial.boss
+	var player = trial.player
+	TestUtil.check(player != null and boss != null and boss.is_in_group("bosses"), "the sand duel spawns Iset and the sand noble")
+	TestUtil.check(boss.key_time == 1.0 and boss.attack_order == ["shot", "spikes", "storm"], "sand noble: 1.0 s keys, points shot -> spikes -> storm")
+	TestUtil.check(trial.hud.get_node("Objective").text == "Цэг: 0/3", "objective shows the points")
+	boss.set_physics_process(false)
+	player.set_physics_process(false)
+
+	boss._perform("shot")
+	await process_frame
+	TestUtil.check(get_nodes_in_group("projectiles").size() == 1, "the sand noble's first attack is a sand shot")
+	for p in get_nodes_in_group("projectiles"):
+		p.queue_free()
+
+	boss._perform("spikes")
+	await process_frame
+	TestUtil.check(get_nodes_in_group("hazards").size() == 1, "spikes make a hazard line toward Iset")
+
+	# The storm is the big attack: when it ends, the noble is open.
+	player.invulnerable_time = 99.0
+	boss.set_physics_process(true)
+	boss._current_attack = "storm"
+	boss._busy_left = boss._perform("storm")
+	await create_timer(boss._busy_left + 0.3).timeout
+	TestUtil.check(boss.window_left > 0.0, "the storm opens a window when it ends")
+	boss.set_physics_process(false)
+
+	# Dying keeps closed points.
+	_close_point(boss, player)
+	TestUtil.check(boss.points_closed == 1 and trial.hud.get_node("Objective").text == "Цэг: 1/3", "a strike closes a point and the objective follows")
+	trial._on_player_died()
+	TestUtil.check(game.duel_points == 1, "dying keeps closed points")
+
+	_close_point(boss, player)
+	_close_point(boss, player)
+	await create_timer(Boss.ABSORB_TIME + 0.3).timeout
+	TestUtil.check(trial.finished, "three strikes win the duel")
+	TestUtil.check(game.index == 2, "the game moves on after the sand duel")
+	TestUtil.done(self)
+
+func _close_point(boss, player) -> void:
+	player.global_position = boss.global_position + Vector2(10, 0)
+	boss.open_window()
+	player.strike()
+	for k in boss.prompt.sequence.duplicate():
+		boss.prompt.press(k)

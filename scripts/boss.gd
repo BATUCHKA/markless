@@ -39,6 +39,7 @@ var _busy_left := 0.0                     # current attack still running
 var _current_attack := ""
 var _rotation := 0
 var _striker: Node2D = null
+var _anim := 0.0
 
 func _ready() -> void:
 	add_to_group("bosses")
@@ -126,9 +127,7 @@ func _absorb() -> void:
 	defeated.emit()
 
 func _physics_process(delta: float) -> void:
-	var sprite := get_node_or_null("Sprite") as Sprite2D
-	if sprite:
-		sprite.modulate = colour.lightened(0.5) if window_left > 0.0 else Color.WHITE
+	_animate(delta)
 	if beaten or prompt.active:
 		velocity = Vector2.ZERO
 		return
@@ -178,6 +177,19 @@ func _sfx(sound: String) -> void:
 ## Override: start `attack`, return how long it lasts (seconds).
 func _perform(_attack: String) -> float:
 	return 0.5
+
+## Glow while open; 8-frame strip (0-3 idle, 4-7 run); face Iset.
+func _animate(delta: float) -> void:
+	var sprite := get_node_or_null("Sprite") as Sprite2D
+	if sprite == null:
+		return
+	sprite.modulate = colour.lightened(0.5) if window_left > 0.0 else Color.WHITE
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player:
+		sprite.flip_h = player.global_position.x < global_position.x
+	var moving := velocity.length() > 1.0
+	_anim += delta * (10.0 if moving else 6.0)
+	sprite.frame = (4 if moving else 0) + int(_anim) % 4
 
 ## Override: move between attacks.
 func _move(_delta: float) -> void:

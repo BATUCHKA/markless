@@ -36,7 +36,7 @@ func _initialize() -> void:
 	all.merge(Story.BARKS)
 	for key in ["prologue", "camp1", "camp2", "finale_reveal", "finale_truth", "epilogue"]:
 		TestUtil.check(Story.SCENES.has(key) and Story.SCENES[key].size() > 0, "story scene '%s' has lines" % key)
-	for key in ["pit_start", "pit_wave", "pit_win", "maze_start", "maze_sabotage", "maze_win",
+	for key in ["sand_start", "sand_win", "wind_start", "wind_win",
 			"ring_start", "ring_phase2", "ring_phase3", "ring_win"]:
 		TestUtil.check(Story.BARKS.has(key) and Story.BARKS[key].size() > 0, "bark '%s' has lines" % key)
 	var bad_speakers := []
