@@ -4,9 +4,9 @@ extends Node
 # The order of the whole game. "story:<key>" means: play Story.SCENES[key].
 const CHAPTERS: Array[String] = [
 	"story:prologue",
-	"res://scenes/trial_pit.tscn",
+	"res://scenes/trial_sand.tscn",
 	"story:camp1",
-	"res://scenes/trial_maze.tscn",
+	"res://scenes/trial_wind.tscn",
 	"story:camp2",
 	"res://scenes/trial_ring.tscn",
 	"res://scenes/finale.tscn",
@@ -18,13 +18,26 @@ const CHAPTERS: Array[String] = [
 var index := 0
 var story_key := ""
 var dry_run := false  # tests set this so no real scene change happens
+var duel_points := 0  # points closed in the current duel; survives restart, cleared on a new chapter
+
+## Powers Iset has absorbed so far. Derived from the chapter, so skipping chapters (pause menu N)
+## still gives her the powers of the duels she skipped.
+func powers() -> Array[String]:
+	var out: Array[String] = []
+	if index > CHAPTERS.find("res://scenes/trial_sand.tscn"):
+		out.append("sand")
+	if index > CHAPTERS.find("res://scenes/trial_wind.tscn"):
+		out.append("wind")
+	return out
 
 func start_new() -> void:
 	index = 0
+	duel_points = 0
 	_load_current()
 
 func next() -> void:
 	index = mini(index + 1, CHAPTERS.size() - 1)
+	duel_points = 0
 	_load_current()
 
 func restart() -> void:
