@@ -82,7 +82,7 @@ func _initialize() -> void:
 	TestUtil.check(is_equal_approx(boss.prompt.time_left, 0.7), "lightning points use 0.7 s keys")
 	for k in boss.prompt.sequence.duplicate():
 		boss.prompt.press(k)
-	for i in 10:   # strike until his HP is gone
+	for i in 20:   # strike until his HP is gone
 		if boss.beaten:
 			break
 		boss.daze_left = 0.0

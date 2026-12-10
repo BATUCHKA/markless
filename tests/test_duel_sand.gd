@@ -46,16 +46,18 @@ func _initialize() -> void:
 	TestUtil.check(boss.window_left == 0.0, "the storm does not leave him tired: only a struck point stuns")
 	boss.set_physics_process(false)
 
-	# Dying keeps closed points.
+	# Dying starts the fight over.
 	_close_point(boss, player)
-	TestUtil.check(boss.points_closed == 1 and trial.hud.get_node("Objective").text == "Шидтэний амь: 4/6", "a strike takes 2 HP and the HUD follows")
+	TestUtil.check(boss.points_closed == 1 and trial.hud.get_node("Objective").text == "Шидтэний амь: 5/6", "a strike takes 1 HP and the HUD follows")
 	trial._on_player_died()
-	TestUtil.check(game.duel_points == 1, "dying keeps closed points")
+	TestUtil.check(game.duel_points == 0 and game.duel_damage == 0, "dying starts the fight over: the mage is back to full HP")
 
-	_close_point(boss, player)
-	_close_point(boss, player)
+	for i in 20:   # strike until his HP is gone
+		if boss.beaten:
+			break
+		_close_point(boss, player)
 	await create_timer(Boss.ABSORB_TIME + 0.3).timeout
-	TestUtil.check(trial.finished, "three strikes win the duel")
+	TestUtil.check(trial.finished, "strikes until his HP is gone win the duel")
 	TestUtil.check(game.index == 2, "the game moves on after the sand duel")
 	TestUtil.check(game.chosen.get("sand") == "wall" and trial.pick != null, "after the win she picks a sand skill")
 	TestUtil.done(self)

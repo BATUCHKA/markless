@@ -80,7 +80,7 @@ func _during_attack(attack: String, delta: float) -> void:
 		return
 	var held := false
 	for w in get_tree().get_nodes_in_group("sand_walls"):
-		if w.global_position.distance_to(player.global_position) <= WALL_HOLD:
+		if w.covers(player.global_position, WALL_HOLD - 8.0):
 			held = true
 	if not held:
 		var to := arena_centre() - player.global_position

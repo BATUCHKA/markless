@@ -18,7 +18,7 @@ func _initialize() -> void:
 	game.duel_points = 2
 	game.restart()
 	TestUtil.check(game.index == 1, "restart() stays on the same chapter")
-	TestUtil.check(game.duel_points == 2, "restart keeps closed points")
+	TestUtil.check(game.duel_points == 0 and game.duel_damage == 0, "restart (died / pause R) starts the duel over: his HP and points are back")
 	game.next()
 	TestUtil.check(game.duel_points == 0, "next() clears duel points")
 	game.next()  # trial_wind

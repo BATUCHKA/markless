@@ -57,7 +57,7 @@ func _physics_process(delta: float) -> void:
 	if arena == null or arena.blocks_sight(global_position):
 		queue_free()
 		return
-	if _near("sand_walls", BLOCK_RADIUS):
+	if not reflected and _hits_wall():   # her own shots fly through her wall
 		if stun_source_on_block and is_instance_valid(source):
 			source.stun()
 		queue_free()
@@ -75,6 +75,16 @@ func _physics_process(delta: float) -> void:
 		if push > 0.0 and player.has_method("knock"):
 			player.knock(dir * push)
 		queue_free()
+
+## A sand wall here? Big walls (SandWall) by their square; anything else by BLOCK_RADIUS.
+func _hits_wall() -> bool:
+	for w in get_tree().get_nodes_in_group("sand_walls"):
+		if w.has_method("covers"):
+			if w.covers(global_position, 2.0):
+				return true
+		elif w is Node2D and w.global_position.distance_to(global_position) < BLOCK_RADIUS:
+			return true
+	return false
 
 ## First node of `group` within `radius`, or null.
 func _near(group: String, radius: float) -> Node2D:

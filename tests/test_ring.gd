@@ -67,7 +67,7 @@ func _initialize() -> void:
 		p.queue_free()
 
 	# Strikes: 0.6 s keys, never more than 3; no absorb -> defeated at once -> finale.
-	for i in 12:
+	for i in 20:
 		if cassian.beaten:
 			break
 		cassian.daze_left = 0.0

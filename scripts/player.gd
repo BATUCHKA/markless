@@ -280,7 +280,7 @@ func use_sand_wall() -> bool:
 		_wall.queue_free()
 	_wall = SandWall.new()
 	get_parent().add_child(_wall)
-	_wall.global_position = global_position + aim_dir() * 16.0
+	_wall.global_position = global_position + aim_dir() * (SandWall.SIZE / 2.0 + 10.0)   # just in front of her
 	_start_cooldown("sand")
 	strips.play("cast", 0.3)
 	Sfx.play("dash")

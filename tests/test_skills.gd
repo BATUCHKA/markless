@@ -154,4 +154,29 @@ func _initialize() -> void:
 	var icons: Array = h.get_node("Bar").get_children().filter(func(n): return n is TextureRect and n.texture != null)
 	TestUtil.check(icons.any(func(n): return n.texture.resource_path.ends_with("ui_skill_shot.png")), "the HUD shows the picked skill's icon")
 	h.queue_free()
+	# The sand wall is 3x a tile, and shots hitting its edge are stopped; her own shots pass through.
+	for w in get_nodes_in_group("sand_walls"):
+		w.free()
+	var big := SandWall.new()
+	root.add_child(big)
+	player.hp = 3
+	player.invulnerable_time = 99.0
+	player.global_position = arena.cell_center(Vector2i(2, 4))
+	var c: Vector2 = arena.cell_center(Vector2i(10, 2))
+	big.global_position = c
+	await process_frame
+	TestUtil.check(SandWall.SIZE == 48.0 and big.get_child(0).shape.size == Vector2(48, 48), "the sand wall is 3 tiles big (48 px)")
+	var edge_shot := Projectile.new()
+	edge_shot.arena = player.arena
+	root.add_child(edge_shot)
+	edge_shot.launch(c + Vector2(-50, 18), Vector2.RIGHT)   # 18 px below its centre: still inside the big wall
+	var last_x: float = edge_shot.global_position.x
+	for k in 40:
+		await physics_frame
+		if not is_instance_valid(edge_shot) or edge_shot.is_queued_for_deletion():
+			break
+		last_x = edge_shot.global_position.x
+	TestUtil.check(absf(last_x - (c.x - 24.0)) < 8.0, "a shot hitting the wall's edge stops at the wall (x %.0f, wall edge %.0f)" % [last_x, c.x - 24.0])
+	TestUtil.check(big.covers(c + Vector2(20, 20), 0.0) and not big.covers(c + Vector2(30, 0), 0.0), "covers() knows the wall's square")
+	big.queue_free()
 	TestUtil.done(self)

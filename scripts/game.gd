@@ -20,8 +20,8 @@ var index := 0
 var story_key := ""
 var dry_run := false  # tests set this so no real scene change happens
 var chosen := {}       # element -> the skill Iset picked after that mage (see Skills)
-var duel_damage := 0  # HP the current mage has lost; survives restart, cleared on a new chapter
-var duel_points := 0  # points closed in the current duel; survives restart, cleared on a new chapter
+var duel_damage := 0  # HP the current mage has lost; cleared on restart and on a new chapter
+var duel_points := 0  # points closed in the current duel; cleared on restart and on a new chapter
 
 ## Powers Iset has absorbed so far. Derived from the chapter, so skipping chapters (pause menu N)
 ## still gives her the powers of the duels she skipped.
@@ -52,7 +52,10 @@ func next() -> void:
 	duel_damage = 0
 	_load_current()
 
+## Died or pause R: the duel starts over, the mage back to full HP with all points open.
 func restart() -> void:
+	duel_points = 0
+	duel_damage = 0
 	_load_current()
 
 func current_scene_path() -> String:

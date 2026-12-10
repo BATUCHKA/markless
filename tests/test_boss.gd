@@ -226,7 +226,7 @@ func _initialize() -> void:
 	h.open_window()
 	h.try_strike(player)
 	h.prompt.press(h.prompt.sequence[0])
-	TestUtil.check(h.hp == 5 - Boss.POINT_DAMAGE, "a strike takes %d HP" % Boss.POINT_DAMAGE)
+	TestUtil.check(Boss.POINT_DAMAGE == 1 and h.hp == 4, "a strike takes 1 HP, like a skill hit")
 	h.points_closed = 5
 	TestUtil.check(not h.is_blocked(h.attack_order[-1]), "his last attack is never blocked (he can always fight on)")
 	h.daze_left = 0.0

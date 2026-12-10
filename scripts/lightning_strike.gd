@@ -44,7 +44,7 @@ func _land() -> void:
 		return
 	var rod: Node2D = null
 	for w in get_tree().get_nodes_in_group("sand_walls"):
-		if w.global_position.distance_to(global_position) <= ROD_RADIUS:
+		if w.covers(global_position, ROD_RADIUS - 8.0):
 			rod = w
 	var at := rod.global_position if rod else global_position
 	var bolt := Fx.spawn(get_parent(), "fx_bolt.png", 4, at + Vector2(0, -20), BOLT, 4)

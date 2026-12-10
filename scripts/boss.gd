@@ -18,7 +18,7 @@ signal hp_changed(hp: int, max_hp: int)
 const POINTS := 3                         # points that block an attack (his last attack is never blocked)
 const BASE_HP := 6                        # the first mage; +HP_PER_LEVEL for every mage Iset beat before
 const HP_PER_LEVEL := 3
-const POINT_DAMAGE := 2                   # a struck point
+const POINT_DAMAGE := 1                   # a struck point (same as a skill hit; the point also stuns)
 const SKILL_DAMAGE := 1                   # her sand shot / wind blade / bolt / a reflected shot
 const MAX_KEYS := 3                       # the key test never gets longer than this
 const WINDOW_TIME := 2.5                  # open_window() default (tests, special cases)
