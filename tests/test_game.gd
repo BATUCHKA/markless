@@ -24,9 +24,13 @@ func _initialize() -> void:
 	game.next()  # trial_wind
 	TestUtil.check(game.powers() == ["sand"], "powers follow the chapter: sand in the wind duel")
 	game.next()
+	game.next()  # trial_lightning
+	TestUtil.check(game.current_scene_path() == "res://scenes/trial_lightning.tscn", "the lightning duel comes after the wind duel")
+	TestUtil.check(game.powers() == ["sand", "wind"], "powers follow the chapter: sand + wind in the lightning duel")
+	game.next()
 	game.next()  # trial_ring
-	TestUtil.check(game.current_scene_path() == "res://scenes/trial_ring.tscn", "chapter 5 is Cassian's duel")
-	TestUtil.check(game.powers() == ["sand", "wind"], "powers follow the chapter: sand + wind vs Cassian")
+	TestUtil.check(game.current_scene_path() == "res://scenes/trial_ring.tscn", "Cassian's duel comes after the lightning duel")
+	TestUtil.check(game.powers() == ["sand", "wind", "lightning"], "powers follow the chapter: sand + wind + lightning vs Cassian")
 	for i in game.CHAPTERS.size() + 3:
 		game.next()
 	TestUtil.check(game.index == game.CHAPTERS.size() - 1, "next() never runs past the last chapter")

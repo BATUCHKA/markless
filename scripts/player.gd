@@ -15,12 +15,16 @@ const STRIKE_RANGE := 20.0
 const WALL_COOLDOWN := 4.0
 const PUSH_COOLDOWN := 2.0
 const PUSH_RANGE := 40.0
+const BLINK_DISTANCE := 48.0      # 3 tiles
+const BLINK_COOLDOWN := 3.0
+const BLINK_INVULNERABLE := 0.3
 
 var arena: Arena                  # set by the trial
 var hp := MAX_HP
-var powers: Array = []            # absorbed elements: "sand", "wind"
+var powers: Array = []            # absorbed elements: "sand", "wind", "lightning"
 var wall_cooldown_left := 0.0
 var wind_cooldown_left := 0.0
+var blink_cooldown_left := 0.0
 var _wall: Node2D = null
 var facing := Vector2.DOWN
 var dash_left := 0.0              # seconds of dash remaining
@@ -30,15 +34,18 @@ var invulnerable_time := 0.0      # seconds left where hits are ignored
 var anim_time := 0.0
 
 @onready var sprite: Sprite2D = $Sprite
+var strips: Strips                # strike / hurt / dash / cast / blink art (optional)
 
 func _ready() -> void:
 	powers = Game.powers()
+	strips = Strips.new(sprite, "nara", ["strike", "hurt", "dash", "cast", "blink"])
 
 func _physics_process(delta: float) -> void:
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
 	invulnerable_time = maxf(invulnerable_time - delta, 0.0)
 	wall_cooldown_left = maxf(wall_cooldown_left - delta, 0.0)
 	wind_cooldown_left = maxf(wind_cooldown_left - delta, 0.0)
+	blink_cooldown_left = maxf(blink_cooldown_left - delta, 0.0)
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if dash_left > 0.0:
@@ -62,6 +69,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		use_sand_wall()
 	elif event.is_action_pressed("interact"):
 		use_wind_push()
+	elif event.is_action_pressed("blink"):
+		use_blink()
 
 func dash(dir: Vector2) -> void:
 	if dash_cooldown_left > 0.0 or dir == Vector2.ZERO:
@@ -71,6 +80,7 @@ func dash(dir: Vector2) -> void:
 	Sfx.play("dash")
 	dash_cooldown_left = DASH_COOLDOWN
 	invulnerable_time = maxf(invulnerable_time, DASH_TIME)
+	strips.play("dash", 0.3)
 
 ## Starts a point strike on the nearest boss (only works during its open window, up close).
 func strike() -> bool:
@@ -80,7 +90,10 @@ func strike() -> bool:
 			best = boss
 	if best == null or not best.has_method("try_strike"):
 		return false
-	return best.try_strike(self)
+	var started: bool = best.try_strike(self)
+	if started:
+		strips.play("strike", 0.45)
+	return started
 
 ## Raises a sand wall one tile in front of her. One wall at a time.
 func use_sand_wall() -> bool:
@@ -92,6 +105,7 @@ func use_sand_wall() -> bool:
 	get_parent().add_child(_wall)
 	_wall.global_position = global_position + facing.normalized() * 16.0
 	wall_cooldown_left = WALL_COOLDOWN
+	strips.play("cast", 0.3)
 	Sfx.play("dash")
 	return true
 
@@ -100,6 +114,10 @@ func use_wind_push() -> bool:
 	if not powers.has("wind") or wind_cooldown_left > 0.0:
 		return false
 	wind_cooldown_left = PUSH_COOLDOWN
+	strips.play("cast", 0.3)
+	var gust := Fx.spawn(get_parent(), "fx_wind_push.png", 3, global_position + facing.normalized() * 20.0, 0.3)
+	if gust:
+		gust.rotation = facing.angle()
 	for shot in get_tree().get_nodes_in_group("projectiles"):
 		var to: Vector2 = shot.global_position - global_position
 		if to.length() <= PUSH_RANGE and to.dot(facing) > 0.0 and not shot.reflected:
@@ -112,6 +130,28 @@ func use_wind_push() -> bool:
 	Sfx.play("dash")
 	return true
 
+## Lightning blink: flashes up to 3 tiles ahead (stopping before walls), briefly untouchable.
+func use_blink() -> bool:
+	if not powers.has("lightning") or blink_cooldown_left > 0.0:
+		return false
+	blink_cooldown_left = BLINK_COOLDOWN
+	strips.play("blink", 0.25)
+	invulnerable_time = maxf(invulnerable_time, BLINK_INVULNERABLE)
+	var trail := Fx.spawn(get_parent(), "fx_blink_trail.png", 3, global_position, 0.25)
+	if trail:
+		trail.flip_h = facing.x < 0.0
+	# Teleport: walk the ray in small steps and stop at the last free spot.
+	var dir := facing.normalized()
+	var target := global_position
+	for i in range(1, int(BLINK_DISTANCE / 4.0) + 1):
+		var p := global_position + dir * 4.0 * i
+		if test_move(Transform2D(0.0, global_position), p - global_position):
+			break
+		target = p
+	global_position = target
+	Sfx.play("power")
+	return true
+
 ## Pushed by a hit or a gust. Slides, so it never ends inside a wall.
 func knock(offset: Vector2) -> void:
 	move_and_collide(offset)
@@ -121,6 +161,7 @@ func hurt(amount: int) -> void:
 		return
 	hp = maxi(hp - amount, 0)
 	invulnerable_time = HURT_INVULNERABLE
+	strips.play("hurt", 0.3)
 	Sfx.play("hurt")
 	changed.emit()
 	if hp == 0:
@@ -131,4 +172,4 @@ func _animate(delta: float, moving: bool) -> void:
 	if facing.x != 0.0:
 		sprite.flip_h = facing.x < 0
 	anim_time += delta * (10.0 if moving else 6.0)
-	sprite.frame = (4 if moving else 0) + int(anim_time) % 4
+	strips.apply(sprite, delta, (4 if moving else 0) + int(anim_time) % 4)

@@ -17,13 +17,15 @@ Open the folder in **Godot 4.7** and press **F5** (or `Godot --path .`).
 | J K L I | the key test that appears | гарч ирсэн товчийг дарах |
 | Q | sand wall (after Trial 1) | элсэн хана |
 | E | wind push (after Trial 2) · (finale) hold | салхиар түлхэх · (төгсгөл) дараад барих |
+| R | lightning blink, 3 tiles (after Trial 3) | аянгын гялбаа |
 | Esc | pause (R restart, **N next chapter**, Q title) | зогсоох |
 
 **Demo tip:** press Esc → N to jump to the next chapter.
 
 ## Chapters
 Prologue → Trial 1 duel vs the **Sand noble** (absorb sand) → camp → Trial 2 duel vs the **Wind noble**
-(absorb wind) → camp → Trial 3 duel vs **Cassian** (fire) → Finale *Unmasked* → epilogue → credits.
+(absorb wind) → camp → Trial 3 duel vs the **Lightning noble** (absorb lightning) → camp →
+Trial 4 duel vs **Cassian** (fire) → Finale *Unmasked* → epilogue → credits.
 
 ## Process (for the teacher)
 - Idea, research and originality check: `docs/research.md`

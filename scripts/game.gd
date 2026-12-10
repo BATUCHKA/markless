@@ -7,6 +7,8 @@ const CHAPTERS: Array[String] = [
 	"res://scenes/trial_sand.tscn",
 	"story:camp1",
 	"res://scenes/trial_wind.tscn",
+	"story:camp_storm",
+	"res://scenes/trial_lightning.tscn",
 	"story:camp2",
 	"res://scenes/trial_ring.tscn",
 	"res://scenes/finale.tscn",
@@ -28,6 +30,8 @@ func powers() -> Array[String]:
 		out.append("sand")
 	if index > CHAPTERS.find("res://scenes/trial_wind.tscn"):
 		out.append("wind")
+	if index > CHAPTERS.find("res://scenes/trial_lightning.tscn"):
+		out.append("lightning")
 	return out
 
 func start_new() -> void:

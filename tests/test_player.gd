@@ -83,6 +83,25 @@ func _initialize() -> void:
 	shot.queue_free()
 	behind.queue_free()
 	player.wall_cooldown_left = 0.0
+
+	# Lightning blink (R): 3 tiles ahead, stops before walls, untouchable while it flashes.
+	TestUtil.check(not player.use_blink(), "no blink before absorbing lightning")
+	player.powers = ["sand", "wind", "lightning"]
+	player.global_position = arena.cell_center(Vector2i(3, 1))
+	player.facing = Vector2.RIGHT
+	var from: Vector2 = player.global_position
+	player.invulnerable_time = 0.0
+	TestUtil.check(player.use_blink(), "blink works once lightning is absorbed")
+	TestUtil.check(is_equal_approx(player.global_position.x - from.x, player.BLINK_DISTANCE), "blink jumps 3 tiles ahead")
+	TestUtil.check(player.invulnerable_time > 0.0, "blink makes her briefly untouchable")
+	TestUtil.check(not player.use_blink(), "blink has a cooldown")
+	player.blink_cooldown_left = 0.0
+	player.facing = Vector2.LEFT
+	player.use_blink()
+	player.blink_cooldown_left = 0.0
+	player.use_blink()
+	TestUtil.check(player.global_position.x >= 16.0, "blink never ends inside a wall")
+	player.global_position = from
 	var start: Vector2 = player.global_position
 	player.knock(Vector2(-200, 0))
 	TestUtil.check(player.global_position.x >= 16.0 and player.global_position.x < start.x, "knock pushes her but never into a wall")

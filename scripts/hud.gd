@@ -4,6 +4,10 @@ extends CanvasLayer
 const HEART := preload("res://assets/dungeon/ui_heart_full.png")
 
 var player
+var _powers := {}   # power -> TextureRect, faded while on cooldown
+
+## Absorbed powers in the bar: icon, key, and the cooldown it reads from the player.
+const POWER_KEYS := {"sand": ["Q", "wall_cooldown_left"], "wind": ["E", "wind_cooldown_left"], "lightning": ["R", "blink_cooldown_left"]}
 
 func bind(p) -> void:
 	player = p
@@ -12,7 +16,31 @@ func bind(p) -> void:
 		var heart := TextureRect.new()
 		heart.texture = HEART
 		$Bar/Hearts.add_child(heart)
+	var x := 52.0
+	for power in player.powers:
+		var tex := Fx.tex("ui_power_%s.png" % power)
+		if tex == null or not POWER_KEYS.has(power):
+			continue
+		var icon := TextureRect.new()
+		icon.texture = tex
+		icon.position = Vector2(x, 1)
+		$Bar.add_child(icon)
+		var key := Label.new()
+		key.text = POWER_KEYS[power][0]
+		key.position = Vector2(x + 17, 3)
+		key.add_theme_font_size_override("font_size", 8)
+		key.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
+		$Bar.add_child(key)
+		_powers[power] = icon
+		x += 30.0
 	_refresh()
+
+func _process(_delta: float) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	for power in _powers:
+		var ready: bool = player.get(POWER_KEYS[power][1]) <= 0.0
+		_powers[power].modulate.a = 1.0 if ready else 0.35
 
 func set_objective(text: String) -> void:
 	$Objective.text = text

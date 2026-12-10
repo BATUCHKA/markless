@@ -12,6 +12,7 @@ const FIREBALL_TEX := preload("res://assets/dungeon/fireball.png")
 var strafe := 1.0
 
 func _init() -> void:
+	sheet = "cassian"
 	key_time = 0.6
 	absorbs = false
 	colour = FIRE

@@ -40,6 +40,9 @@ var _current_attack := ""
 var _rotation := 0
 var _striker: Node2D = null
 var _anim := 0.0
+var strips: Strips                        # optional attack/tired/hit/drained art (see sheet)
+var sheet := ""                           # art prefix, e.g. "noble_sand" -> noble_sand_attack.png ...
+var _glow: Sprite2D
 
 func _ready() -> void:
 	add_to_group("bosses")
@@ -47,6 +50,18 @@ func _ready() -> void:
 	add_child(prompt)
 	prompt.succeeded.connect(_on_strike_succeeded)
 	prompt.failed.connect(_on_strike_failed)
+	var sprite := get_node_or_null("Sprite") as Sprite2D
+	if sprite:
+		strips = Strips.new(sprite, sheet, ["attack", "tired", "hit", "drained", "blink"])
+	var glow_tex := Fx.tex("fx_point_glow.png")
+	if glow_tex:
+		_glow = Sprite2D.new()
+		_glow.texture = glow_tex
+		_glow.hframes = 4
+		_glow.position = Vector2(0, -8)
+		_glow.z_index = 5
+		_glow.visible = false
+		add_child(_glow)
 	if points_closed >= POINTS:
 		# Restarted after the last point but before the next chapter: the duel is already won.
 		beaten = true
@@ -99,6 +114,9 @@ func _on_strike_succeeded() -> void:
 		_current_attack = ""
 		_cooldown_left = attack_cooldown * cooldown_scale()
 	_sfx("hurt")
+	Fx.spawn(get_parent(), "fx_strike_hit.png", 4, global_position + Vector2(0, -8), 0.3, 6)
+	if strips:
+		strips.play("hit", 0.35)
 	point_closed.emit(points_closed)
 	if points_closed >= POINTS:
 		beaten = true
@@ -124,8 +142,9 @@ func _absorb() -> void:
 	if target:
 		for i in 8:
 			var dot := Sprite2D.new()
-			dot.texture = Projectile.TEX
-			dot.hframes = 3
+			var absorb_tex := Fx.tex("fx_absorb.png")
+			dot.texture = absorb_tex if absorb_tex else Projectile.TEX
+			dot.hframes = 4 if absorb_tex else 3
 			dot.modulate = colour
 			dot.z_index = 6
 			get_parent().add_child(dot)
@@ -191,18 +210,35 @@ func _sfx(sound: String) -> void:
 func _perform(_attack: String) -> float:
 	return 0.5
 
-## Glow while open; 8-frame strip (0-3 idle, 4-7 run); face Iset.
+## Strip per state (drained > hit > tired > attack > idle/run); the point glows while open; face Iset.
 func _animate(delta: float) -> void:
 	var sprite := get_node_or_null("Sprite") as Sprite2D
 	if sprite == null:
 		return
-	sprite.modulate = colour.lightened(0.5) if window_left > 0.0 else Color.WHITE
+	var open := window_left > 0.0 or prompt.active
+	sprite.modulate = colour.lightened(0.5) if window_left > 0.0 and (strips == null or not strips.strips.has("tired")) else Color.WHITE
+	if _glow:
+		_glow.visible = window_left > 0.0 and not prompt.active
+		_glow.frame = Fx.loop_frame(4, _anim, 1.5)
 	var player := get_tree().get_first_node_in_group("player") as Node2D
-	if player:
+	if player and not (beaten and absorbs):
 		sprite.flip_h = player.global_position.x < global_position.x
 	var moving := velocity.length() > 1.0
 	_anim += delta * (10.0 if moving else 6.0)
-	sprite.frame = (4 if moving else 0) + int(_anim) % 4
+	var base_frame := (4 if moving else 0) + int(_anim) % 4
+	if strips == null:
+		sprite.frame = base_frame
+		return
+	if beaten and absorbs:
+		strips.play("drained", 0.8, Strips.HOLD)
+	elif not strips.busy():
+		if open:
+			strips.play("tired", 0.7, Strips.LOOP)
+		elif _current_attack != "":
+			strips.play("attack", 0.35, Strips.HOLD)
+		else:
+			strips.stop()
+	strips.apply(sprite, delta, base_frame)
 
 ## Override: called every physics frame while `attack` is still running.
 func _during_attack(_attack: String, _delta: float) -> void:

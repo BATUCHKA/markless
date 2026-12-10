@@ -14,6 +14,7 @@ const PORTRAITS := {
 	"Хөтлөгч": D + "portrait_announcer.png",
 	"Элсний язгууртан": D + "portrait_hunter.png",   # TODO(author): name + portrait
 	"Салхины язгууртан": D + "portrait_seren.png",   # TODO(author): name + portrait
+	"Аянгын язгууртан": D + "portrait_seren.png",    # TODO(author): name + portrait
 }
 
 ## Body sprites (8-frame strips: 0-3 idle, 4-7 run) for people who stand in story scenes.

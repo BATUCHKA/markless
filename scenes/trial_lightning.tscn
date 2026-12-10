@@ -1,0 +1,19 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/duel.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/boss_lightning.tscn" id="4"]
+
+[node name="TrialLightning" type="Node2D"]
+script = ExtResource("1")
+map = PackedStringArray("####################", "#..................#", "#....c........c....#", "#..................#", "#.........B........#", "#..................#", "#..................#", "#..................#", "#.........P........#", "#....c........c....#", "####################")
+boss_scene = ExtResource("4")
+bark = "lightning"
+music = "tension"
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="HUD" parent="." instance=ExtResource("2")]
+
+[node name="DialogueBox" parent="." instance=ExtResource("3")]
