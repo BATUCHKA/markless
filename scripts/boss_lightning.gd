@@ -49,7 +49,7 @@ func _perform(attack: String) -> float:
 	match attack:
 		"sky":
 			_sky(player.global_position)
-			_sfx("power")
+			_sfx("thunder")
 			return LightningStrike.WARN + LightningStrike.BOLT + 0.2
 		"blink":
 			_blink(player.global_position)
@@ -85,7 +85,7 @@ func _during_attack(attack: String, delta: float) -> void:
 	p.source = self
 	get_parent().add_child(p)
 	p.launch(global_position, player.global_position - global_position)
-	_sfx("dash")
+	_sfx("zap")
 
 ## One bolt on Iset, the rest on random floor cells around her.
 func _sky(target: Vector2) -> void:
@@ -123,4 +123,4 @@ func _blink(target: Vector2) -> void:
 	line.art = Fx.tex("fx_electric_line.png")
 	get_parent().add_child(line)
 	line.setup(arena, HazardLine.cells_toward(arena, from, global_position, 12), LIGHTNING.lightened(0.3), 0.25, 0.6)
-	_sfx("dash")
+	_sfx("zap")

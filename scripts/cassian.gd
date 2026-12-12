@@ -89,6 +89,6 @@ func _perform(attack: String) -> float:
 				r2.art = r.art
 				get_parent().add_child(r2)
 				r2.setup(global_position, 0.0, 160.0, 2.1, gap + PI, 0.6, FIRE)
-			_sfx("boom")
+			_sfx("fire")
 			return 1.5
 	return 0.5

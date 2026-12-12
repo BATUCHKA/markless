@@ -1,0 +1,35 @@
+Audio used in Markless (Egyptian-style pack, December 2026)
+All CC0 (public domain) unless marked. Sources are on OpenGameArt.org (opengameart.org/content/<slug>) or Kenney.nl.
+
+MUSIC (assets/music/)
+fight.ogg      "Egyptian Fortress Boss" - Spring Spring (Julie Damsgaard) - egyptian-fortress-boss - CC0
+tension.ogg    "Desert Mystic" - polygondan - desertmystic-dynastic-egyptian-theme-cc0 - CC0
+dungeon.ogg    "Hidden Temple" - Eldritch Grim - hidden-temple - CC0 (title screen)
+sad.ogg        "Gladiator's Lament" - sorth - gladiators-lament-epic-tragic-music - CC0
+ascension.ogg  "Triumphant" - emmama - triumphant - CC0
+credits.ogg    "Egyptian Meditation Music" - haeldb - egyptian-meditation-music - CC0
+camp.ogg       "Caravan" (Desert Theme) - yd - desert-theme - CC0
+final.mp3      "Arabesque" - brainiac256 - arabesque - CC BY 3.0
+               Attribution: "Arabesque by brainiac256 (https://opengameart.org/content/arabesque),
+               licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)."
+
+SOUND EFFECTS (assets/sfx/eg_*.wav; trimmed / converted to 16-bit WAV)
+eg_sand        "Sand Spell" - qubodup - sand-spell - CC0
+eg_swish       swish-1 - artisticdude - swishes-sound-pack - CC0
+eg_impact      stones_01 - rubberduck - 80-cc0-rpg-sfx - CC0
+eg_wind        "Short Wind Sound" - remaxim - short-wind-sound - CC0
+eg_zap         zap1 - Kenney - Digital Audio - CC0
+eg_thunder     sfx100v2_thunder_01 - rubberduck - 100-cc0-sfx-2 - CC0
+eg_fire        spell_fire_01 - rubberduck - 80-cc0-rpg-sfx - CC0
+eg_punch       impactPunch_heavy_000 - Kenney - Impact Sounds - CC0
+eg_hurt        one grunt from "Female Hurt Grunts/Groans" - AuraVoice - female-hurt-grunts-groans - CC0
+eg_accept      confirmation_001 - Kenney - Interface Sounds - CC0
+eg_click       click_001 - Kenney - Interface Sounds - CC0
+eg_power       powerUp2 - Kenney - Digital Audio - CC0
+eg_gong        gong_01 - rubberduck - 100-cc0-sfx - CC0
+eg_shake       shaker - fvcalderan - 52-cc0-drums-and-synths - CC0
+eg_death       "Game Over" - zuvizu - game-over-0 - CC0
+eg_cheer       "Strong cheering - I" - Gregor Quendel - free-crowd-cheering-sounds - CC BY 4.0
+               Attribution: "Crowd cheering sound by Gregor Quendel
+               (https://opengameart.org/content/free-crowd-cheering-sounds), licensed CC BY 4.0
+               (https://creativecommons.org/licenses/by/4.0/)."

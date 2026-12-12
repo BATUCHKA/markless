@@ -201,7 +201,7 @@ func _skill_shot(element: String, art: String, speed: float) -> bool:
 	get_parent().add_child(p)
 	p.launch(global_position + aim_dir() * 8.0, aim_dir())
 	strips.play("cast", 0.3)
-	Sfx.play("dash")
+	Sfx.play("sand" if element == "sand" else "wind")
 	return true
 
 func _skill_cloak() -> bool:
@@ -210,7 +210,7 @@ func _skill_cloak() -> bool:
 	_start_cooldown("sand")
 	_cloak_left = CLOAK_TIME
 	strips.play("cast", 0.3)
-	Sfx.play("power")
+	Sfx.play("sand")
 	return true
 
 func _skill_stride() -> bool:
@@ -220,7 +220,7 @@ func _skill_stride() -> bool:
 	_stride_left = STRIDE_TIME
 	invulnerable_time = maxf(invulnerable_time, STRIDE_TIME)
 	Fx.spawn(get_parent(), "fx_wind_push.png", 3, global_position, 0.3)
-	Sfx.play("dash")
+	Sfx.play("wind")
 	return true
 
 ## A bolt from the sky on the nearest mage (it follows him while it warns).
@@ -247,7 +247,7 @@ func _skill_shield() -> bool:
 	_start_cooldown("lightning")
 	shielded = true
 	Fx.spawn(self, "fx_spark.png", 4, global_position, 0.3)
-	Sfx.play("power")
+	Sfx.play("zap")
 	queue_redraw()
 	return true
 
@@ -283,7 +283,7 @@ func use_sand_wall() -> bool:
 	_wall.global_position = global_position + aim_dir() * (SandWall.SIZE / 2.0 + 10.0)   # just in front of her
 	_start_cooldown("sand")
 	strips.play("cast", 0.3)
-	Sfx.play("dash")
+	Sfx.play("sand")
 	return true
 
 ## Blows shots back and fire lines out, in front of her.
@@ -304,7 +304,7 @@ func use_wind_push() -> bool:
 				else hazard.global_position.distance_to(global_position)
 		if d <= PUSH_RANGE and hazard.has_method("extinguish"):
 			hazard.extinguish()
-	Sfx.play("dash")
+	Sfx.play("wind")
 	return true
 
 ## Lightning blink: flashes up to 3 tiles ahead (stopping before walls), briefly untouchable.
@@ -326,7 +326,7 @@ func use_blink() -> bool:
 			break
 		target = p
 	global_position = target
-	Sfx.play("power")
+	Sfx.play("zap")
 	return true
 
 ## Pushed by a hit or a gust. Slides, so it never ends inside a wall.

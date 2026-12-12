@@ -13,7 +13,7 @@ const ROOM := [
 	"####################",
 ]
 const MUSIC := {
-	"prologue": "sad", "camp1": "dungeon", "camp2": "dungeon", "camp3": "sad",
+	"prologue": "sad", "camp1": "camp", "camp2": "camp", "camp3": "camp",
 	"finale_truth": "ascension", "epilogue": "credits",
 }
 ## Light colour per scene: warm candles indoors, cold blue at night, gold for the emperor.

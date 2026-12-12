@@ -1,21 +1,30 @@
 extends Node
 ## Autoload "Sfx": short sounds by name, plus one music track at a time.
 
+## Egyptian-style audio pack (see assets/AUDIO_CREDITS.txt): CC0, except the crowd cheer (CC-BY 4.0).
+const D := "res://assets/sfx/"
 const SOUNDS := {
-	"dash": "res://assets/sfx/Whoosh2.wav",
-	"land": "res://assets/sfx/Impact.wav",
-	"hurt": "res://assets/sfx/Hit1.wav",
-	"trap": "res://assets/sfx/Bounce.wav",
-	"growl": "res://assets/sfx/Dog.wav",
-	"lever": "res://assets/sfx/Accept.wav",
-	"alert": "res://assets/sfx/Alert2.wav",
-	"gate": "res://assets/sfx/Impact.wav",
-	"fireball": "res://assets/sfx/Fireball.wav",
-	"boom": "res://assets/sfx/Explosion.wav",
-	"fire": "res://assets/sfx/Fire.wav",
-	"power": "res://assets/sfx/PowerUp1.wav",
-	"win": "res://assets/sfx/Bonus.wav",
-	"text": "res://assets/sfx/Accept.wav",
+	"dash": D + "eg_swish.wav",      # dash, quick moves
+	"land": D + "eg_impact.wav",
+	"hurt": D + "eg_hurt.wav",       # Iset is hit
+	"punch": D + "eg_punch.wav",     # a mage is hit (strike, skill)
+	"tap": D + "eg_click.wav",       # each J press in the strike test
+	"sand": D + "eg_sand.wav",
+	"impact": D + "eg_impact.wav",   # stone / sand spikes
+	"wind": D + "eg_wind.wav",
+	"zap": D + "eg_zap.wav",
+	"thunder": D + "eg_thunder.wav",
+	"fire": D + "eg_fire.wav",
+	"fireball": D + "eg_fire.wav",
+	"boom": D + "eg_impact.wav",
+	"power": D + "eg_power.wav",
+	"shake": D + "eg_shake.wav",     # sistrum-like shake: absorbing a power
+	"gong": D + "eg_gong.wav",       # a duel begins
+	"win": D + "eg_cheer.wav",       # the crowd cheers
+	"death": D + "eg_death.wav",
+	"text": D + "eg_click.wav",
+	"lever": D + "eg_accept.wav",
+	"gate": D + "eg_gong.wav",
 }
 
 var music_player := AudioStreamPlayer.new()
@@ -36,12 +45,22 @@ func play(sound: String) -> void:
 	p.play()
 	p.finished.connect(p.queue_free)
 
-## Starts a track from assets/music/ (keeps playing if it's already on).
+## A track from assets/music/: <name>.ogg, else <name>.mp3 (null if neither exists).
+func track_stream(track: String) -> AudioStream:
+	for ext in ["ogg", "mp3"]:
+		var path := "res://assets/music/%s.%s" % [track, ext]
+		if ResourceLoader.exists(path):
+			return load(path)
+	return null
+
+## Starts a track (keeps playing if it's already on). Tracks loop.
 func music(track: String) -> void:
 	if track == current_music or DisplayServer.get_name() == "headless":
 		return
+	var stream := track_stream(track)
+	if stream == null:
+		return
 	current_music = track
-	var stream: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % track)
-	stream.loop = true
+	stream.set("loop", true)   # AudioStreamOggVorbis and AudioStreamMP3 both have `loop`
 	music_player.stream = stream
 	music_player.play()

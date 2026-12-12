@@ -47,6 +47,9 @@ func _land() -> void:
 		if w.covers(global_position, ROD_RADIUS - 8.0):
 			rod = w
 	var at := rod.global_position if rod else global_position
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx:
+		sfx.play("thunder")
 	var bolt := Fx.spawn(get_parent(), "fx_bolt.png", 4, at + Vector2(0, -20), BOLT, 4)
 	if bolt == null:
 		_flash(at)

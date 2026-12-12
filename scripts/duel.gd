@@ -20,6 +20,7 @@ func _ready() -> void:
 	boss.hp_changed.connect(func(_hp, _max): _update_objective())
 	boss.defeated.connect(func(): win(bark + "_win", _pick_skill))
 	_update_objective()
+	Sfx.play("gong")   # the duel begins
 	_say(bark + "_start")
 
 func _update_objective() -> void:

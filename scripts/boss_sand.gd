@@ -48,20 +48,20 @@ func _perform(attack: String) -> float:
 				p.tint = SAND
 			get_parent().add_child(p)
 			p.launch(global_position, player.global_position - global_position)
-			_sfx("dash")
+			_sfx("sand")
 			return 0.4
 		"spikes":
 			var h := HazardLine.new()
 			get_parent().add_child(h)
 			h.art = Fx.tex("fx_sand_spikes.png")
 			h.setup(arena, HazardLine.cells_toward(arena, global_position, player.global_position, 8), SAND, 0.6, 0.6)
-			_sfx("land")
+			_sfx("impact")
 			return 1.2
 		"storm":
 			var r := RingWave.new()
 			r.art = Fx.tex("fx_sandstorm.png")
 			get_parent().add_child(r)
 			r.setup(global_position, 150.0, 0.0, 2.5, randf() * TAU, 0.6, SAND)
-			_sfx("boom")
+			_sfx("sand")
 			return 2.5
 	return 0.5

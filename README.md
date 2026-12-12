@@ -39,5 +39,5 @@ Trial 4 duel vs **Cassian** (fire) → the emperor (*Truth*) → epilogue → cr
 - Git history: one commit per step.
 
 ## Credits
-Art: 0x72 — DungeonTileset II (CC0) · Audio: Pixel-boy & AAA — Ninja Adventure (CC0) ·
+Art: 0x72 — DungeonTileset II (CC0) · Audio: Egyptian-style CC0 pack from OpenGameArt / Kenney, plus "Arabesque" (brainiac256, CC BY 3.0) and a crowd cheer (Gregor Quendel, CC BY 4.0) — see `assets/AUDIO_CREDITS.txt` ·
 Font: Press Start 2P by CodeMan38 (OFL) · Engine: Godot 4.

@@ -80,6 +80,9 @@ func press() -> void:
 		return
 	count += 1
 	_flash = PRESS_FLASH
+	var sfx := get_tree().root.get_node_or_null("Sfx") if is_inside_tree() else null
+	if sfx:
+		sfx.play("tap")
 	if count >= needed:
 		_end(true)
 	else:

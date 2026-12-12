@@ -125,12 +125,12 @@ func stun() -> void:
 	if beaten:
 		return
 	hit_flash = 0.3
+	_sfx("punch")
 	if strips:
 		strips.play("hit", 0.3)
 	var spark := Fx.spawn(get_parent(), "fx_hit_spark.png", 4, global_position + Vector2(0, -10), 0.3, 6)
 	if spark:
 		spark.scale = Vector2.ONE * 0.6
-	_sfx("hurt")
 
 ## Iset pressed strike next to the boss. True if the key test started.
 func try_strike(player: Node2D) -> bool:
@@ -157,7 +157,7 @@ func _on_strike_succeeded() -> void:
 		_busy_left = 0.0
 		_current_attack = ""
 		_cooldown_left = current_cooldown()
-	_sfx("hurt")
+	_sfx("punch")
 	Fx.spawn(get_parent(), "fx_strike_hit.png", 4, global_position + Vector2(0, -8), 0.3, 6)
 	if strips:
 		strips.play("hit", 0.35)
@@ -219,7 +219,7 @@ func _absorb() -> void:
 			tw.tween_interval(0.08 * i)
 			tw.tween_property(dot, "global_position", target.global_position, 0.6)
 			tw.tween_callback(dot.queue_free)
-	_sfx("power")
+	_sfx("shake")
 	await get_tree().create_timer(ABSORB_TIME).timeout
 	defeated.emit()
 

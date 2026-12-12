@@ -59,7 +59,7 @@ func _perform(attack: String) -> float:
 				g.tint = Color.WHITE
 			else:
 				g.sprite.scale = Vector2(1, 3)
-			_sfx("dash")
+			_sfx("wind")
 			return 0.6
 		"blades":
 			_blades(aim)
@@ -67,7 +67,7 @@ func _perform(attack: String) -> float:
 		"cyclone":
 			_blade_left = CYCLONE_BLADES_EVERY
 			_show_cyclone()
-			_sfx("power")
+			_sfx("wind")
 			return CYCLONE_TIME
 	return 0.5
 
@@ -111,7 +111,7 @@ func _show_cyclone() -> void:
 func _blades(aim: Vector2) -> void:
 	for i in 5:
 		_shot(aim.rotated(lerpf(-0.5, 0.5, i / 4.0)), 150.0)
-	_sfx("dash")
+	_sfx("wind")
 
 func _shot(dir: Vector2, speed: float) -> Projectile:
 	var p := Projectile.new()
