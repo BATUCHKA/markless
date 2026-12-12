@@ -44,7 +44,7 @@ func _pick_skill() -> void:
 ## The camera looks between Iset and the mage, so both stay on screen when they can.
 func _process(_delta: float) -> void:
 	var cam := player.get_node_or_null("Camera") as Camera2D if player else null
-	if cam == null or not is_instance_valid(boss):
+	if cam == null or not is_instance_valid(boss) or finished:   # fight over: the death scene owns the camera
 		return
 	var half: Vector2 = (boss.global_position - player.global_position) / 2.0
 	cam.position = half.clamp(Vector2(-120, -60), Vector2(120, 60))

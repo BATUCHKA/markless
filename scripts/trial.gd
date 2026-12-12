@@ -56,6 +56,14 @@ func win(bark: String, then: Callable = Callable()) -> void:
 func _on_player_died() -> void:
 	if finished:
 		return  # winning counts even if hurt in the same moment
+	if not skip_dialogue:
+		finished = true   # nothing (a last shot hitting him) may win the duel during the fall
+		world.process_mode = Node.PROCESS_MODE_DISABLED
+		hud.visible = false
+		var death := DeathScene.new()
+		add_child(death)
+		death.play(player)
+		await death.finished
 	_say("died", Game.restart)
 
 ## Plays a bark from Story.BARKS. The arena freezes while people talk.
