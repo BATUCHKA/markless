@@ -14,7 +14,7 @@ Open the folder in **Godot 4.7** and press **F5** (or `Godot --path .`).
 | WASD / arrows | move | алхах |
 | Space | dash · next line | зугтах · дараагийн мөр |
 | J · left mouse | strike a point | цэг цохих |
-| J K L I | the key test that appears | гарч ирсэн товчийг дарах |
+| J · left mouse (fast) | the strike test: press it N times in 2.5 s | J-г хурдан дарах (N удаа, 2.5 сек) |
 | Q | the sand skill you picked (wall / shot / cloak) | элсний ур чадвар |
 | E | the wind skill you picked (push / blade / stride) | салхины ур чадвар |
 | R | the lightning skill you picked (blink / bolt / shield) | аянгын ур чадвар |
