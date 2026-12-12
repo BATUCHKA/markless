@@ -31,7 +31,7 @@ const KNOCKBACK := 40.0
 const ABSORB_TIME := 1.5
 const ANGER_PER_POINT := 0.25
 const LEVEL_SPEEDUP := 0.1                # per mage Iset already beat: cooldowns -10 %
-const DAZE_TIME := 1.0                    # after a point is struck: a short stun (long stuns gave free skill hits)
+const DAZE_TIME := 0.6                    # after a point is struck: a short stun (long stuns gave free skill hits)
 const RETREAT_SCALE := 0.5                # mages back away from Iset at this part of their speed
 
 # --- per boss (set by subclasses) ---
@@ -165,6 +165,8 @@ func _on_strike_succeeded() -> void:
 	if is_instance_valid(_striker) and _striker.get("strips"):
 		_striker.strips.play("strike", 0.45)
 	daze_left = DAZE_TIME
+	# After the stun he only walks for a full pause (no instant attack or blink away): her chance to follow up.
+	_cooldown_left = maxf(_cooldown_left, current_cooldown())
 	point_closed.emit(points_closed)
 	_damage(POINT_DAMAGE)
 	if beaten:

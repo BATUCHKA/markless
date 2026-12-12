@@ -54,11 +54,13 @@ func _initialize() -> void:
 	TestUtil.check(not boss.try_strike(player), "strike too far away does nothing")
 	player.global_position = arena.cell_center(Vector2i(5, 2))
 
+	boss._cooldown_left = 0.0   # about to attack when she strikes
 	TestUtil.check(boss.try_strike(player) and boss.prompt.needed == Boss.MASH_BASE, "first point: %d presses" % Boss.MASH_BASE)
 	for k in boss.prompt.needed:
 		boss.prompt.press()
 	TestUtil.check(boss.points_closed == 1 and game.duel_points == 1 and boss.is_blocked("a"), "a right key closes point 1 and blocks attack a")
-	TestUtil.check(is_equal_approx(boss.daze_left, Boss.DAZE_TIME) and Boss.DAZE_TIME <= 1.0, "a struck point stuns him briefly (no free hits for long)")
+	TestUtil.check(is_equal_approx(boss.daze_left, Boss.DAZE_TIME) and is_equal_approx(Boss.DAZE_TIME, 0.6), "a struck point stuns him briefly (no free hits for long)")
+	TestUtil.check(boss._cooldown_left >= boss.current_cooldown() - 0.01, "after the stun he waits a full pause before attacking again (no instant blink / attack)")
 	boss.daze_left = 0.0
 	TestUtil.check(boss.cooldown_scale() < 1.0, "angrier after each point")
 
