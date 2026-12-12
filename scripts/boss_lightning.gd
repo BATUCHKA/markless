@@ -21,7 +21,6 @@ var _chain_timer := 0.0
 func _init() -> void:
 	element = "lightning"
 	sheet = "noble_lightning"
-	key_time = 0.7
 	colour = LIGHTNING
 	attack_order = ["sky", "blink", "chain"]
 	strength = ["sky", "chain", "blink"]

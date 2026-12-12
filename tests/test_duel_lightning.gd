@@ -79,9 +79,9 @@ func _initialize() -> void:
 	player.global_position = boss.global_position + Vector2(10, 0)
 	boss.open_window()
 	player.strike()
-	TestUtil.check(is_equal_approx(boss.prompt.time_left, 0.7), "lightning points use 0.7 s keys")
-	for k in boss.prompt.sequence.duplicate():
-		boss.prompt.press(k)
+	TestUtil.check(boss.prompt.needed == Boss.MASH_BASE + 2 * Boss.MASH_PER_LEVEL, "the 3rd mage needs more presses (%d)" % boss.prompt.needed)
+	for k in boss.prompt.needed:
+		boss.prompt.press()
 	for i in 20:   # strike until his HP is gone
 		if boss.beaten:
 			break
@@ -89,8 +89,8 @@ func _initialize() -> void:
 		player.global_position = boss.global_position + Vector2(10, 0)
 		boss.open_window()
 		player.strike()
-		for k in boss.prompt.sequence.duplicate():
-			boss.prompt.press(k)
+		for k in boss.prompt.needed:
+			boss.prompt.press()
 	await create_timer(Boss.ABSORB_TIME + 0.3).timeout
 	TestUtil.check(trial.finished, "strikes until his HP is gone win the lightning duel")
 	TestUtil.done(self)

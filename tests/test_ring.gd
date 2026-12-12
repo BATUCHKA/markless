@@ -66,7 +66,7 @@ func _initialize() -> void:
 	for p in get_nodes_in_group("projectiles"):
 		p.queue_free()
 
-	# Strikes: 0.6 s keys, never more than 3; no absorb -> defeated at once -> finale.
+	# Strikes: the most presses; no absorb -> defeated at once -> finale.
 	for i in 20:
 		if cassian.beaten:
 			break
@@ -75,9 +75,9 @@ func _initialize() -> void:
 		cassian.open_window()
 		player.strike()
 		if i == 0:
-			TestUtil.check(is_equal_approx(cassian.prompt.time_left, 0.6), "Cassian's points use 0.6 s keys")
-		for k in cassian.prompt.sequence.duplicate():
-			cassian.prompt.press(k)
+			TestUtil.check(cassian.prompt.needed >= Boss.MASH_BASE + 3 * Boss.MASH_PER_LEVEL, "Cassian needs the most presses (%d)" % cassian.prompt.needed)
+		for k in cassian.prompt.needed:
+			cassian.prompt.press()
 	await process_frame
 	TestUtil.check(trial.finished, "Cassian does not absorb: defeated as soon as his HP is gone")
 	TestUtil.check(game.CHAPTERS[game.index] == "story:finale_truth", "beating Cassian leads straight to the emperor (no fire-catching scene)")

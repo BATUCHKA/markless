@@ -17,7 +17,6 @@ var strafe := 1.0
 func _init() -> void:
 	element = "fire"
 	sheet = "cassian"
-	key_time = 0.6
 	absorbs = false
 	colour = FIRE
 	attack_order = ["fire_line", "burst", "fireball"]

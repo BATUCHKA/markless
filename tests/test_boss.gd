@@ -15,7 +15,6 @@ class TestBoss extends Boss:
 	func _init() -> void:
 		attack_order = ["a", "b", "c"]
 		strength = ["c", "b", "a"]
-		key_time = 1.0
 		attack_cooldown = 0.2
 	func _perform(attack: String) -> float:
 		performed.append(attack)
@@ -55,8 +54,9 @@ func _initialize() -> void:
 	TestUtil.check(not boss.try_strike(player), "strike too far away does nothing")
 	player.global_position = arena.cell_center(Vector2i(5, 2))
 
-	TestUtil.check(boss.try_strike(player) and boss.prompt.sequence.size() == 1, "first point needs 1 key")
-	boss.prompt.press(boss.prompt.sequence[0])
+	TestUtil.check(boss.try_strike(player) and boss.prompt.needed == Boss.MASH_BASE, "first point: %d presses" % Boss.MASH_BASE)
+	for k in boss.prompt.needed:
+		boss.prompt.press()
 	TestUtil.check(boss.points_closed == 1 and game.duel_points == 1 and boss.is_blocked("a"), "a right key closes point 1 and blocks attack a")
 	TestUtil.check(is_equal_approx(boss.daze_left, Boss.DAZE_TIME) and Boss.DAZE_TIME >= 2.0, "a struck point stuns him for seconds")
 	boss.daze_left = 0.0
@@ -64,9 +64,9 @@ func _initialize() -> void:
 
 	boss.open_window()
 	boss.try_strike(player)
-	TestUtil.check(boss.prompt.sequence.size() == 2, "second point needs 2 keys")
+	TestUtil.check(boss.prompt.needed == Boss.MASH_BASE + Boss.MASH_PER_POINT, "second point needs more presses")
 	var dist_before: float = player.global_position.distance_to(boss.global_position)
-	boss.prompt.press("K" if boss.prompt.sequence[0] != "K" else "J")
+	boss.prompt.tick(99.0)   # too slow: fails
 	TestUtil.check(player.hp == 2, "a failed strike costs a heart (hp %d)" % player.hp)
 	TestUtil.check(player.global_position.distance_to(boss.global_position) > dist_before, "a failed strike pushes her away")
 	TestUtil.check(boss.points_closed == 1 and boss.daze_left == 0.0, "a failed strike closes nothing and does not stun him")
@@ -118,9 +118,9 @@ func _initialize() -> void:
 	boss.open_window()
 	player.global_position = arena.cell_center(Vector2i(5, 2))
 	boss.try_strike(player)
-	TestUtil.check(boss.prompt.sequence.size() == 3, "third point needs 3 keys")
-	for k in boss.prompt.sequence.duplicate():
-		boss.prompt.press(k)
+	TestUtil.check(boss.prompt.needed == Boss.MASH_BASE + 2 * Boss.MASH_PER_POINT, "third point needs even more presses")
+	for k in boss.prompt.needed:
+		boss.prompt.press()
 	TestUtil.check(boss.beaten and defeated == 0, "the absorb plays before defeated")
 	await create_timer(Boss.ABSORB_TIME + 0.2).timeout
 	TestUtil.check(defeated == 1, "third point -> defeated after the absorb")
@@ -140,8 +140,8 @@ func _initialize() -> void:
 	player.global_position = arena.cell_center(Vector2i(5, 3))
 	c.open_window()
 	c.try_strike(player)
-	for k in c.prompt.sequence.duplicate():
-		c.prompt.press(k)
+	for k in c.prompt.needed:
+		c.prompt.press()
 	TestUtil.check(c_def[0] == 1, "a boss that does not absorb is defeated at once")
 	TestUtil.check(Engine.time_scale == 1.0, "time runs normally after the duel")
 
@@ -167,7 +167,7 @@ func _initialize() -> void:
 	b2.open_window()
 	b2.try_strike(player)
 	player.invulnerable_time = 0.5   # e.g. she dashed during the prompt
-	b2.prompt.press("K" if b2.prompt.sequence[0] != "K" else "J")
+	b2.prompt.tick(99.0)   # too slow: fails
 	TestUtil.check(player.hp == 2, "a failed strike costs a heart even right after a dash (M1, hp %d)" % player.hp)
 
 	b2.open_window()
@@ -188,7 +188,8 @@ func _initialize() -> void:
 	b3._busy_left = 5.0
 	b3.stun()
 	b3.try_strike(player)
-	b3.prompt.press(b3.prompt.sequence[0])
+	for k in b3.prompt.needed:
+		b3.prompt.press()
 	TestUtil.check(b3.is_blocked("a") and b3._busy_left <= 0.0 and b3._current_attack == "", "closing a point cuts off that attack if it is still running (M3)")
 	TestUtil.check(b3.daze_left > 0.0, "a struck point leaves the boss dazed")
 	TestUtil.check(player.strips.current == "strike", "Iset plays her strike when the point is hit")
@@ -225,14 +226,15 @@ func _initialize() -> void:
 	player.global_position = arena.cell_center(Vector2i(9, 3))
 	h.open_window()
 	h.try_strike(player)
-	h.prompt.press(h.prompt.sequence[0])
+	for k in h.prompt.needed:
+		h.prompt.press()
 	TestUtil.check(Boss.POINT_DAMAGE == 1 and h.hp == 4, "a strike takes 1 HP, like a skill hit")
 	h.points_closed = 5
 	TestUtil.check(not h.is_blocked(h.attack_order[-1]), "his last attack is never blocked (he can always fight on)")
 	h.daze_left = 0.0
 	h.open_window()
 	h.try_strike(player)
-	TestUtil.check(h.prompt.sequence.size() == 3, "the key test never gets longer than 3 keys")
+	TestUtil.check(h.prompt.needed == Boss.MASH_BASE + 2 * Boss.MASH_PER_POINT, "the press count stops growing after the third point")
 	h.prompt.cancel()
 	h.window_left = 0.0
 	var h_def := [0]

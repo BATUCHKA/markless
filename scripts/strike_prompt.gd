@@ -1,52 +1,55 @@
 class_name StrikePrompt
 extends Node
-## The key-press test of a point strike. Shows random keys (J/K/L/I); press them in order,
-## each within `time_per_key` real seconds. The world stops while it shows, and the clock
-## only starts after READ_TIME, so there is a moment to see which key it is.
+## The strike test of a point: press J (or click) `needed` times within `total_time` real seconds,
+## like a button-mash moment in console games. The world stops while it shows, and the clock
+## only starts after READ_TIME, so there is a moment to see it.
 ## Knows nothing about bosses: it only says succeeded or failed.
 
 signal succeeded
 signal failed
 
-const KEYS := ["J", "K", "L", "I"]
 const FROZEN := 0.0          # Engine.time_scale while the prompt shows
-const READ_TIME := 0.6       # real seconds before the clock starts
+const READ_TIME := 0.4       # real seconds before the clock starts
 const MAX_FRAME := 0.1       # a longer gap (pause menu, hitch) counts as this much
-const KEYCODES := {KEY_J: "J", KEY_K: "K", KEY_L: "L", KEY_I: "I"}
+const PRESS_FLASH := 0.08    # the key icon looks pressed this long after each press
 
-var sequence: Array[String] = []
-var index := 0
+var needed := 0
+var count := 0
 var time_left := 0.0
+var total_time := 1.0
 var active := false
-var time_per_key := 1.0
 var read_left := 0.0
 var _last_usec := 0
+var _flash := 0.0
 
 var _layer := CanvasLayer.new()
-var _label := Label.new()
-var _keys := HBoxContainer.new()       # key-cap icons (if the art exists), else _label text
-var _bar := TextureProgressBar.new()   # time left for the current key
-var _key_tex := {}
+var _label := Label.new()               # "J  x5": presses still needed
+var _key := TextureRect.new()           # the J key-cap (up / pressed halves of ui_key_J.png)
+var _key_atlas: AtlasTexture
+var _bar := TextureProgressBar.new()    # time left
 
 func _ready() -> void:
 	_layer.layer = 9
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.position = Vector2(0, 24)
-	_label.size = Vector2(320, 16)
+	var key_tex := Fx.tex("ui_key_J.png")
+	if key_tex:
+		_key_atlas = AtlasTexture.new()
+		_key_atlas.atlas = key_tex
+		var w := key_tex.get_width() / 2.0
+		_key_atlas.region = Rect2(0, 0, w, key_tex.get_height())
+		_key.texture = _key_atlas
+		_key.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_key.stretch_mode = TextureRect.STRETCH_SCALE
+		_key.size = Vector2(w, key_tex.get_height()) * 2.0
+		_key.position = Vector2(160 - _key.size.x - 4, 18)
+		_layer.add_child(_key)
+	_label.position = Vector2(164, 22) if key_tex else Vector2(0, 22)
+	_label.size = Vector2(156, 20) if key_tex else Vector2(320, 20)
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if key_tex else HORIZONTAL_ALIGNMENT_CENTER
 	_label.add_theme_font_size_override("font_size", 16)
 	_label.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
 	_label.add_theme_color_override("font_outline_color", Color(0.16, 0.1, 0.08))
 	_label.add_theme_constant_override("outline_size", 4)
 	_layer.add_child(_label)
-	for k in KEYS:
-		var t := Fx.tex("ui_key_%s.png" % k)
-		if t:
-			_key_tex[k] = t
-	_keys.position = Vector2(0, 20)   # top of the screen: the camera keeps Iset in the middle
-	_keys.size = Vector2(320, 24)
-	_keys.alignment = BoxContainer.ALIGNMENT_CENTER
-	_keys.add_theme_constant_override("separation", 3)
-	_layer.add_child(_keys)
 	var under := Fx.tex("ui_timer_under.png")
 	var over := Fx.tex("ui_timer_progress.png")
 	if under and over:
@@ -59,35 +62,25 @@ func _ready() -> void:
 	add_child(_layer)
 	_layer.visible = false
 
-## Starts a new test of `length` random keys. rng_seed >= 0 makes it repeatable (tests).
-func start(length: int, per_key: float, rng_seed: int = -1) -> void:
-	var rng := RandomNumberGenerator.new()
-	if rng_seed >= 0:
-		rng.seed = rng_seed
-	else:
-		rng.randomize()
-	sequence.clear()
-	for i in length:
-		sequence.append(KEYS[rng.randi_range(0, KEYS.size() - 1)])
-	index = 0
-	time_per_key = per_key
-	time_left = per_key
+## Starts a new test: `presses` presses of J within `seconds` (after READ_TIME).
+func start(presses: int, seconds: float) -> void:
+	needed = maxi(presses, 1)
+	count = 0
+	total_time = seconds
+	time_left = seconds
 	read_left = READ_TIME
 	active = true
 	_last_usec = Time.get_ticks_usec()
 	Engine.time_scale = FROZEN
 	_show()
 
-## One key pressed. Only J/K/L/I count; anything else is ignored.
-func press(key: String) -> void:
-	if not active or not KEYS.has(key):
+## One press of J (or a click).
+func press() -> void:
+	if not active:
 		return
-	if key != sequence[index]:
-		_end(false)
-		return
-	index += 1
-	time_left = time_per_key
-	if index >= sequence.size():
+	count += 1
+	_flash = PRESS_FLASH
+	if count >= needed:
 		_end(true)
 	else:
 		_show()
@@ -111,15 +104,20 @@ func _process(delta: float) -> void:
 	_last_usec = now
 	if active:
 		tick(real)
-		_bar.value = clampf(time_left / time_per_key, 0.0, 1.0)
+		_bar.value = clampf(time_left / total_time, 0.0, 1.0)
+		_flash = maxf(_flash - real, 0.0)
+		if _key_atlas:
+			var w := _key_atlas.atlas.get_width() / 2.0
+			_key_atlas.region.position.x = w if _flash > 0.0 else 0.0   # looks pressed right after a press
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not active or not (event is InputEventKey) or not event.pressed or event.echo:
+	if not active or not event.is_pressed() or event.is_echo():
 		return
-	var key: String = KEYCODES.get(event.physical_keycode, "")
-	if key != "":
-		get_viewport().set_input_as_handled()
-		press(key)
+	var is_j: bool = event is InputEventKey and event.physical_keycode == KEY_J
+	if is_j or event.is_action_pressed("strike"):
+		press()
+		if get_viewport():
+			get_viewport().set_input_as_handled()
 
 ## Stops the test without a result (Iset died mid-prompt).
 func cancel() -> void:
@@ -141,28 +139,7 @@ func _end(ok: bool) -> void:
 	else:
 		failed.emit()
 
-## Remaining keys, the current one in brackets: "[K] L I".
+## "J  x3": presses still needed.
 func _show() -> void:
-	var parts: Array[String] = []
-	for i in range(index, sequence.size()):
-		parts.append("[%s]" % sequence[i] if i == index else sequence[i])
-	_label.text = " ".join(parts)
+	_label.text = "x%d" % (needed - count) if _key_atlas else "J  x%d" % (needed - count)
 	_layer.visible = true
-	if _key_tex.size() < KEYS.size():
-		return
-	_label.visible = false
-	for c in _keys.get_children():
-		c.queue_free()
-	for i in sequence.size():
-		var atlas := AtlasTexture.new()
-		atlas.atlas = _key_tex[sequence[i]]
-		var w: float = atlas.atlas.get_width() / 2.0
-		atlas.region = Rect2(w if i < index else 0.0, 0, w, atlas.atlas.get_height())   # done keys look pressed
-		var icon := TextureRect.new()
-		icon.texture = atlas
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		icon.custom_minimum_size = Vector2(w, atlas.atlas.get_height()) * (1.5 if i == index else 1.0)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_SCALE
-		icon.modulate = Color.WHITE if i >= index else Color(1, 1, 1, 0.5)
-		_keys.add_child(icon)

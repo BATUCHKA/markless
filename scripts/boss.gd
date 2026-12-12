@@ -20,7 +20,10 @@ const BASE_HP := 6                        # the first mage; +HP_PER_LEVEL for ev
 const HP_PER_LEVEL := 3
 const POINT_DAMAGE := 1                   # a struck point (same as a skill hit; the point also stuns)
 const SKILL_DAMAGE := 1                   # her sand shot / wind blade / bolt / a reflected shot
-const MAX_KEYS := 3                       # the key test never gets longer than this
+const MASH_TIME := 2.5                    # real seconds to press J enough times
+const MASH_BASE := 5                      # presses for the first point of the first mage
+const MASH_PER_POINT := 2                 # + per point already closed (up to 2 points)
+const MASH_PER_LEVEL := 2                 # + per mage Iset already beat
 const WINDOW_TIME := 2.5                  # open_window() default (tests, special cases)
 const FLINCH_TIME := 0.4                  # her skill / a reflected attack hits him: a short flinch
 const STRIKE_COOLDOWN := 1.0              # after a failed strike she must wait before the next one
@@ -31,7 +34,6 @@ const LEVEL_SPEEDUP := 0.1                # per mage Iset already beat: cooldown
 const DAZE_TIME := 2.5                    # after a point is struck: stunned for seconds, no attacks
 
 # --- per boss (set by subclasses) ---
-var key_time := 1.0                       # seconds per key in the strike test
 var element := ""                         # "sand", "wind", "lightning", "fire": the skills she can pick
 var absorbs := true                       # Cassian: false (his fire goes to the finale)
 var colour := Color.WHITE                 # the element's colour (glow, absorb)
@@ -139,8 +141,12 @@ func try_strike(player: Node2D) -> bool:
 	_striker = player
 	if player.has_signal("died") and not player.died.is_connected(prompt.cancel):
 		player.died.connect(prompt.cancel)   # dying mid-test ends it (and the slow motion)
-	prompt.start(mini(points_closed + 1, MAX_KEYS), key_time)
+	prompt.start(mash_count(), MASH_TIME)
 	return true
+
+## How many J presses the strike test asks for now.
+func mash_count() -> int:
+	return MASH_BASE + MASH_PER_POINT * mini(points_closed, 2) + MASH_PER_LEVEL * _game().powers().size()
 
 func _on_strike_succeeded() -> void:
 	points_closed += 1
