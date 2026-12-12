@@ -58,7 +58,7 @@ func _initialize() -> void:
 	for k in boss.prompt.needed:
 		boss.prompt.press()
 	TestUtil.check(boss.points_closed == 1 and game.duel_points == 1 and boss.is_blocked("a"), "a right key closes point 1 and blocks attack a")
-	TestUtil.check(is_equal_approx(boss.daze_left, Boss.DAZE_TIME) and Boss.DAZE_TIME >= 2.0, "a struck point stuns him for seconds")
+	TestUtil.check(is_equal_approx(boss.daze_left, Boss.DAZE_TIME) and Boss.DAZE_TIME <= 1.0, "a struck point stuns him briefly (no free hits for long)")
 	boss.daze_left = 0.0
 	TestUtil.check(boss.cooldown_scale() < 1.0, "angrier after each point")
 

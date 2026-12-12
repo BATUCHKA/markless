@@ -31,7 +31,7 @@ func _move(delta: float) -> void:
 		return
 	var to := player.global_position - global_position
 	if to.length() < KEEP_DISTANCE:
-		velocity = -to.normalized() * SPEED
+		velocity = -to.normalized() * SPEED * RETREAT_SCALE   # slow: she can dash after him
 	else:
 		velocity = to.normalized().orthogonal() * SPEED * strafe
 	var before := global_position

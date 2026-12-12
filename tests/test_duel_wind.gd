@@ -85,4 +85,14 @@ func _initialize() -> void:
 			boss.prompt.press()
 	await create_timer(Boss.ABSORB_TIME + 0.3).timeout
 	TestUtil.check(trial.finished, "strikes until his HP is gone win the wind duel")
+	# Backing away is slow (half speed): after a stun she can catch him with a dash.
+	var fresh = load("res://scenes/boss_wind.tscn").instantiate()
+	fresh.arena = trial.arena
+	trial.world.add_child(fresh)
+	fresh.global_position = trial.arena.cell_center(Vector2i(16, 10))
+	fresh.set_physics_process(false)
+	player.global_position = fresh.global_position + Vector2(30, 0)
+	fresh._move(0.016)
+	TestUtil.check(fresh.velocity.length() <= fresh.SPEED * Boss.RETREAT_SCALE + 0.1, "a mage backs away at half speed (%.0f)" % fresh.velocity.length())
+	fresh.queue_free()
 	TestUtil.done(self)

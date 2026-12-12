@@ -42,7 +42,7 @@ func _move(delta: float) -> void:
 	if to.length() > KEEP_DISTANCE + 15.0:
 		velocity = to.normalized() * SPEED
 	elif to.length() < KEEP_DISTANCE - 20.0:
-		velocity = -to.normalized() * SPEED
+		velocity = -to.normalized() * SPEED * RETREAT_SCALE
 	else:
 		velocity = to.normalized().orthogonal() * SPEED * strafe
 	var before := global_position
