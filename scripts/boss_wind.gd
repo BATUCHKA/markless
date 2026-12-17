@@ -2,6 +2,8 @@ extends Boss
 ## The Wind noble (Trial 2). Fast, keeps away from Iset along the arena edges.
 ## Points close in this order: cyclone -> blades -> gust (Iset's sand wall counters the gust
 ## and the cyclone, so those stay useful to the end).
+## Gimmick, "the eye of the storm" (WindField): the wind turns every few seconds; Iset's dash goes
+## twice as far with it, half as far against it. At half HP a cyclone wall closes in.
 
 const SPEED := 55.0
 const KEEP_DISTANCE := 80.0
@@ -13,6 +15,7 @@ const WALL_HOLD := 20.0      # a sand wall this close holds her against the cycl
 
 var strafe := 1.0
 var _blade_left := 0.0
+var field: WindField
 
 func _init() -> void:
 	element = "wind"
@@ -21,6 +24,26 @@ func _init() -> void:
 	attack_order = ["cyclone", "blades", "gust"]
 	strength = ["cyclone", "gust", "blades"]
 	attack_cooldown = 1.3
+
+func _ready() -> void:
+	super()
+	field = WindField.new()
+	field.arena = arena
+	field.boss = self
+	get_parent().add_child.call_deferred(field)
+	hp_changed.connect(_on_hp_changed)
+	defeated.connect(_calm)
+
+## The duel is over: the wind dies down.
+func _calm() -> void:
+	if is_instance_valid(field):
+		field.queue_free()
+
+func _on_hp_changed(now: int, most: int) -> void:
+	if now <= 0:
+		_calm()   # beaten: the wind dies down at once
+	elif now * 2 <= most and is_instance_valid(field):
+		field.raise_wall()
 
 func arena_centre() -> Vector2:
 	return Vector2(arena.rows[0].length(), arena.rows.size()) * Arena.TILE / 2.0
@@ -36,6 +59,10 @@ func _move(delta: float) -> void:
 		velocity = to.normalized().orthogonal() * SPEED * strafe
 	var before := global_position
 	move_and_slide()
+	if is_instance_valid(field) and field.wall_on:
+		var inside := field.clamp_inside(global_position)
+		if inside != global_position:
+			move_and_collide(inside - global_position)   # she flies along the wall's inside edge
 	if global_position.distance_to(before) < SPEED * delta * 0.3:
 		strafe = -strafe
 

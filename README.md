@@ -37,6 +37,10 @@ Standing on his own sand he is armoured (gold ring of sand): strikes and skills 
 His spikes burst the sand under him — strike right after. A counter after a perfect dodge and
 Хоосон Сав go through the armour.
 
+**Wind mage, "the eye of the storm":** the wind blows one way and turns every 5 s (floor arrows
+blink toward the new way first). Iset's dash goes twice as far with the wind at her back, half as
+far into it. At half his HP a cyclone wall closes in; outside it she is blown back and hurt.
+
 ## Process (for the teacher)
 - Idea, research and originality check: `docs/research.md`
 - Design: `docs/superpowers/specs/2026-12-03-markless-design.md`

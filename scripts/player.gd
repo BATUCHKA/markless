@@ -57,6 +57,7 @@ var facing := Vector2.DOWN
 var dash_left := 0.0              # seconds of dash remaining
 var dash_cooldown_left := 0.0
 var dash_dir := Vector2.ZERO
+var dash_scale := 1.0              # the wind duel: 2.0 with the wind at her back, 0.5 into it
 var invulnerable_time := 0.0      # seconds left where hits are ignored
 var anim_time := 0.0
 var vessel := 0.0                 # Хоосон Сав meter, 0..1
@@ -109,7 +110,7 @@ func _physics_process(delta: float) -> void:
 		recoil_left -= delta
 	elif dash_left > 0.0:
 		dash_left -= delta
-		velocity = dash_dir * DASH_SPEED
+		velocity = dash_dir * DASH_SPEED * dash_scale
 	else:
 		velocity = input * SPEED * speed_scale()
 		if input != Vector2.ZERO:
@@ -141,6 +142,12 @@ func dash(dir: Vector2) -> void:
 		return
 	dash_dir = dir.normalized()
 	dash_left = DASH_TIME
+	dash_scale = WindField.dash_scale_in(get_tree(), dash_dir) if is_inside_tree() else 1.0
+	if dash_scale > 1.0:   # tailwind: a gust of wind carries her
+		var trail := Fx.spawn(get_parent(), "fx_tailwind_dash.png", 6, global_position, 0.35, 4)
+		if trail:
+			trail.rotation = dash_dir.angle()
+			trail.scale = Vector2.ONE * 0.75
 	_dodged_this_dash = false
 	Sfx.play("dash")
 	dash_cooldown_left = DASH_COOLDOWN
