@@ -1,7 +1,8 @@
 class_name Boss
 extends CharacterBody2D
 ## A noble Iset duels. Everything the three bosses share:
-## - 3 points, one per attack. Closing a point blocks that attack for the rest of the duel.
+## - He keeps every attack all duel (a struck point stuns him and cuts off the attack he is doing).
+##   From half HP his phase2_attacks join the rotation.
 ## - After every attack (longest after its big one), or when stunned by Iset's power, the boss is open:
 ##   its next point glows, and Iset can strike (J) -> StrikePrompt timing ring.
 ##   Perfect timing: PERFECT_DAMAGE, good: POINT_DAMAGE, miss: he hits back.
@@ -19,8 +20,8 @@ signal window_opened
 signal armour_clinked                    # a strike or skill bounced off his armour
 signal defeated
 signal hp_changed(hp: int, max_hp: int)
+signal phase_two                         # his HP fell to half: phase 2 attacks join the rotation
 
-const POINTS := 3                         # points that block an attack (his last attack is never blocked)
 const BASE_HP := 6                        # the first mage; +HP_PER_LEVEL for every mage Iset beat before
 const HP_PER_LEVEL := 3
 const POINT_DAMAGE := 1                   # a struck point (same as a skill hit; the point also stuns)
@@ -38,6 +39,9 @@ const STRIKE_COOLDOWN := 1.0              # after a failed strike she must wait 
 const KNOCKBACK := 40.0
 const ABSORB_TIME := 1.5
 const ANGER_PER_POINT := 0.25
+const ANGER_CAP := 4                      # strikes past this do not speed him up any more (cooldowns >= half)
+const PHASE2_RECOVERY := 0.6              # extra pause after a phase 2 attack: room to breathe
+const PHASE2_GRACE := 1.2                 # the phase change: Iset is safe and he waits this long
 const LEVEL_SPEEDUP := 0.1                # per mage Iset already beat: cooldowns -10 %
 const DAZE_TIME := 0.6                    # after a point is struck: a short stun (long stuns gave free skill hits)
 const CLINK_TIME := 0.4                   # one clank per this many seconds
@@ -47,8 +51,10 @@ const RETREAT_SCALE := 0.5                # mages back away from Iset at this pa
 var element := ""                         # "sand", "wind", "lightning", "fire": the skills she can pick
 var absorbs := true                       # Cassian: false (his fire goes to the finale)
 var colour := Color.WHITE                 # the element's colour (glow, absorb)
-var attack_order: Array[String] = []      # point i blocks attack_order[i]
-var strength: Array[String] = []          # strongest first; the strongest unblocked one is the big attack
+var attack_order: Array[String] = []      # his attacks, used in turn (a struck point never takes one away)
+var phase2_attacks: Array[String] = []    # join the rotation from half HP
+var strength: Array[String] = []          # strongest first
+var phase2 := false
 var attack_cooldown := 1.6                # seconds between attacks before anger
 
 var arena: Arena
@@ -101,25 +107,32 @@ func _ready() -> void:
 		add_child(_glow)
 	max_hp = BASE_HP + HP_PER_LEVEL * _game().powers().size()
 	hp = maxi(max_hp - _game().duel_damage, 0)
+	phase2 = not phase2_attacks.is_empty() and hp > 0 and hp * 2 <= max_hp   # restarted past half HP
 	if hp <= 0:
 		# Restarted after the last hit but before the next chapter: the duel is already won.
 		beaten = true
 		defeated.emit.call_deferred()
 
-func is_blocked(attack: String) -> bool:
-	var i := attack_order.find(attack)
-	return i >= 0 and i < mini(points_closed, attack_order.size() - 1)
-
-## The strongest attack that is not blocked yet ("" when all are).
+## His strongest attack.
 func big_attack() -> String:
-	for a in strength:
-		if not is_blocked(a):
-			return a
-	return ""
+	return strength[0] if not strength.is_empty() else ""
+
+## The attacks he uses now: attack_order; from half HP old and new take turns
+## (old, new, old, new...), so the new ones come one at a time, never back to back.
+func current_attacks() -> Array[String]:
+	if not phase2:
+		return attack_order.duplicate()
+	var out: Array[String] = []
+	for i in maxi(attack_order.size(), phase2_attacks.size()):
+		if i < attack_order.size():
+			out.append(attack_order[i])
+		if i < phase2_attacks.size():
+			out.append(phase2_attacks[i])
+	return out
 
 ## Each closed point makes the boss faster: cooldowns are multiplied by this.
 func cooldown_scale() -> float:
-	return 1.0 / (1.0 + ANGER_PER_POINT * points_closed)
+	return 1.0 / (1.0 + ANGER_PER_POINT * mini(points_closed, ANGER_CAP))
 
 ## Seconds between his attacks right now (subclasses may speed up, e.g. Cassian's fury).
 func current_cooldown() -> float:
@@ -146,7 +159,7 @@ func stun() -> void:
 
 ## Iset pressed strike next to the boss. True if the ring (or a counter) started.
 func try_strike(player: Node2D) -> bool:
-	if beaten or prompt.active:
+	if beaten or prompt.active or untargetable():
 		return false
 	var dist := player.global_position.distance_to(global_position)
 	if exposed and dist <= COUNTER_RANGE:
@@ -189,8 +202,8 @@ func _land_point(damage: int, grade: String) -> void:
 	points_closed += 1
 	_game().duel_points = points_closed
 	window_left = 0.0
-	if _current_attack != "" and is_blocked(_current_attack):
-		# The point fed this attack: it stops now, not when its time runs out.
+	if _current_attack != "":
+		# A struck point stuns him: the attack he was doing stops now.
 		_busy_left = 0.0
 		_current_attack = ""
 		_cooldown_left = current_cooldown()
@@ -206,15 +219,21 @@ func _land_point(damage: int, grade: String) -> void:
 		strips.play("hit", 0.35)
 	if is_instance_valid(_striker) and _striker.get("strips"):
 		_striker.strips.play("strike", 0.45)
+	# Charged ground (lightning duel): a perfect strike / counter from it takes the charge.
+	var charged := false
+	if grade != "good" and is_instance_valid(_striker) and _striker.has_method("take_charge"):
+		charged = _striker.take_charge()
 	if is_instance_valid(_striker) and _striker.has_method("recoil"):
 		_striker.recoil(global_position)   # out of reach: no standing there striking again
-	daze_left = DAZE_TIME
+	daze_left = DAZE_TIME * (ChargedTile.CHARGED_DAZE if charged else 1.0)
 	# After the stun he only walks for a full pause (no instant attack or blink away): her chance to follow up.
 	_cooldown_left = maxf(_cooldown_left, current_cooldown())
 	point_closed.emit(points_closed)
 	struck.emit(grade)
 	if is_instance_valid(_striker) and _striker.has_method("add_vessel"):
 		_striker.add_vessel(grade)
+		if charged:
+			_striker.add_vessel(grade)   # the charge doubles it
 	_damage(damage)
 	if beaten:
 		daze_left = 0.0
@@ -223,6 +242,8 @@ func _land_point(damage: int, grade: String) -> void:
 ## `pierce` (Хоосон Сав) goes through armour.
 func take_hit(amount := SKILL_DAMAGE, pierce := false) -> void:
 	if beaten:
+		return
+	if untargetable() and not pierce:
 		return
 	if is_armoured() and not pierce:
 		clink()
@@ -234,6 +255,7 @@ func _damage(amount: int) -> void:
 	hp = maxi(hp - amount, 0)
 	_game().duel_damage += amount
 	hp_changed.emit(hp, max_hp)
+	_check_phase()
 	queue_redraw()
 	if hp > 0 or beaten:
 		return
@@ -318,7 +340,13 @@ func _start_next_attack() -> void:
 
 func _attack_finished() -> void:
 	_cooldown_left = current_cooldown()   # no tired pause: only a struck point stops him
+	if phase2_attacks.has(_current_attack):
+		_cooldown_left += PHASE2_RECOVERY
 	_current_attack = ""
+
+## Override: true while he cannot be reached at all (the sand noble under the sand).
+func untargetable() -> bool:
+	return false
 
 ## Override: true while strikes and skills bounce off him (the sand noble on his quicksand).
 ## A counter after a perfect dodge and Хоосон Сав still go through.
@@ -340,20 +368,35 @@ func clink() -> void:
 ## Iset walks up to an open mage: the key test starts by itself (J works too).
 func _auto_strike() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node2D
-	if player == null or prompt.active or exposed or player.get("hp") == 0 or is_armoured():
+	if player == null or prompt.active or exposed or player.get("hp") == 0 or is_armoured() or untargetable():
 		return   # exposed: J counters, walking up does not start the ring
 	if player.global_position.distance_to(global_position) <= player.STRIKE_RANGE and try_strike(player):
 		if player.get("strips"):
 			player.strips.play("strike", 0.45)
 
-## The next unblocked attack, going round attack_order.
+## Half HP: phase 2 attacks join (a flash and the thunder say so).
+func _check_phase() -> void:
+	if phase2 or phase2_attacks.is_empty() or hp <= 0 or hp * 2 > max_hp:
+		return
+	phase2 = true
+	_rotation = 1   # the first new attack comes next
+	_cooldown_left = maxf(_cooldown_left, PHASE2_GRACE)
+	var player := get_tree().get_first_node_in_group("player")
+	if player and "invulnerable_time" in player:
+		player.invulnerable_time = maxf(player.invulnerable_time, PHASE2_GRACE)   # the change never hurts
+	_sfx("thunder")
+	Juice.flash(get_tree(), Color(colour, 0.45), 0.35)
+	Juice.shake(get_tree(), 3.0, 0.3)
+	phase_two.emit()
+
+## The next attack, going round current_attacks().
 func _next_attack() -> String:
-	for i in attack_order.size():
-		var a := attack_order[(_rotation + i) % attack_order.size()]
-		if not is_blocked(a):
-			_rotation = (_rotation + i + 1) % attack_order.size()
-			return a
-	return ""
+	var all := current_attacks()
+	if all.is_empty():
+		return ""
+	var a := all[_rotation % all.size()]
+	_rotation = (_rotation + 1) % all.size()
+	return a
 
 ## The Game autoload (looked up by path: class scripts compile before autoloads exist in tests).
 func _game() -> Node:

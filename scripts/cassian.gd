@@ -2,8 +2,8 @@ extends Boss
 ## Cassian the fire mage (Trial 4, the hardest). At half HP or less he is FURIOUS:
 ## much faster attacks, two burst rings, five fireballs, and fire lines that fan out in three.
 ## Cassian of House Fire. Keeps his distance and circles Iset.
-## Points close in this order: fire line -> fire burst -> fireball (her wind push counters the
-## fireball, so it stays to the end). He does not absorb: when his last point closes his fire
+## Attacks: fire line -> fire burst -> fireball (her wind push counters the fireball).
+## He does not absorb: when his HP is gone his fire
 ## bursts out of him — that is the finale's explosion and firestorm.
 
 const SPEED := 40.0

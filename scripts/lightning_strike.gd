@@ -14,6 +14,7 @@ const FRIENDLY_WARN := 0.5
 
 var t := 0.0
 var friendly_target: Node2D = null   # Iset's own bolt: follows this mage and dazes him; never hurts her
+var arena: Arena                     # set: the bolt charges the floor cell it hits (charged ground)
 var _landed := false
 var _warn_tex: Texture2D = Fx.tex("fx_strike_warn.png")
 
@@ -59,6 +60,8 @@ func _land() -> void:
 		rod.queue_free()
 		return
 	Fx.spawn(get_parent(), "fx_scorch.png", 3, global_position, 1.0, -8)
+	if arena:
+		ChargedTile.spawn(get_parent(), arena, arena.cell_of(global_position))
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player and player.global_position.distance_to(global_position) <= HIT_RADIUS:
 		player.hurt(1)

@@ -41,6 +41,12 @@ His spikes burst the sand under him — strike right after. A counter after a pe
 blink toward the new way first). Iset's dash goes twice as far with the wind at her back, half as
 far into it. At half his HP a cyclone wall closes in; outside it she is blown back and hurt.
 
+**Every mage keeps all his attacks** (strikes stun him and speed him up, capped). **At half HP:
+phase 2** — new attacks join, one at a time between the old ones, with a short pause after each.
+Sand: sand prison, burrow, shatter. Wind: sudden reversal, twin tornadoes, hurricane rush.
+Lightning: storm cage (one gap), thunder dash, storm. Lightning's bolts leave charged ground:
+standing on it hurts, a perfect strike from it doubles Хоосон Сав and stuns him longer.
+
 ## Process (for the teacher)
 - Idea, research and originality check: `docs/research.md`
 - Design: `docs/superpowers/specs/2026-12-03-markless-design.md`

@@ -52,6 +52,11 @@ func dash_scale(dash_dir: Vector2) -> float:
 		return HEAD_SCALE
 	return 1.0
 
+## Sudden reversal: the wind turns round after `warn` seconds (the arrows blink first).
+func reverse(warn: float) -> void:
+	next_dir = -dir
+	shift_left = warn
+
 func warning() -> bool:
 	return shift_left <= WARN_TIME
 

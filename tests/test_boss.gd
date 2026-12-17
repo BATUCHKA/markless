@@ -57,7 +57,7 @@ func _initialize() -> void:
 	boss._cooldown_left = 0.0   # about to attack when she strikes
 	TestUtil.check(boss.try_strike(player) and is_equal_approx(boss.prompt.shrink_time, Boss.RING_TIME), "first point: the ring takes %.2f s" % Boss.RING_TIME)
 	TestUtil.ring(boss.prompt)
-	TestUtil.check(boss.points_closed == 1 and game.duel_points == 1 and boss.is_blocked("a"), "a right key closes point 1 and blocks attack a")
+	TestUtil.check(boss.points_closed == 1 and game.duel_points == 1 and boss.current_attacks() == ["a", "b", "c"], "a right key closes point 1; he keeps all his attacks")
 	TestUtil.check(is_equal_approx(boss.daze_left, Boss.DAZE_TIME) and is_equal_approx(Boss.DAZE_TIME, 0.6), "a struck point stuns him briefly (no free hits for long)")
 	TestUtil.check(boss._cooldown_left >= boss.current_cooldown() - 0.01, "after the stun he waits a full pause before attacking again (no instant blink / attack)")
 	boss.daze_left = 0.0
@@ -75,7 +75,7 @@ func _initialize() -> void:
 	TestUtil.check(not boss.try_strike(player), "right after a failed strike she must wait a moment")
 	boss.strike_cooldown_left = 0.0
 
-	TestUtil.check(boss.big_attack() == "c", "big attack is the strongest still unblocked")
+	TestUtil.check(boss.big_attack() == "c", "big attack is his strongest")
 	boss.stun()
 	TestUtil.check(boss.window_left > 0.0 and boss.window_left <= Boss.FLINCH_TIME, "a skill / reflected hit only makes him flinch briefly")
 	boss.window_left = 0.0
@@ -84,8 +84,7 @@ func _initialize() -> void:
 	game.duel_points = 2
 	var again := _boss()
 	await process_frame
-	TestUtil.check(again.points_closed == 2 and again.is_blocked("b"), "closed points survive a restart")
-	TestUtil.check(again.big_attack() == "c", "big attack skips blocked ones")
+	TestUtil.check(again.points_closed == 2 and again.current_attacks().size() == 3, "closed points survive a restart; all attacks stay")
 	again.queue_free()
 
 	# The boss attacks on its own, one attack after another: no tired pause.
@@ -188,7 +187,7 @@ func _initialize() -> void:
 	b3.stun()
 	b3.try_strike(player)
 	TestUtil.ring(b3.prompt)
-	TestUtil.check(b3.is_blocked("a") and b3._busy_left <= 0.0 and b3._current_attack == "", "closing a point cuts off that attack if it is still running (M3)")
+	TestUtil.check(b3._busy_left <= 0.0 and b3._current_attack == "", "a struck point cuts off the attack he is doing (M3)")
 	TestUtil.check(b3.daze_left > 0.0, "a struck point leaves the boss dazed")
 	TestUtil.check(player.strips.current == "strike", "Iset plays her strike when the point is hit")
 	b3.set_physics_process(true)
@@ -227,7 +226,7 @@ func _initialize() -> void:
 	TestUtil.ring(h.prompt)
 	TestUtil.check(Boss.POINT_DAMAGE == 1 and h.hp == 4, "a strike takes 1 HP, like a skill hit")
 	h.points_closed = 5
-	TestUtil.check(not h.is_blocked(h.attack_order[-1]), "his last attack is never blocked (he can always fight on)")
+	TestUtil.check(h.current_attacks() == h.attack_order, "after many points he still has every attack")
 	h.daze_left = 0.0
 	h.open_window()
 	h.try_strike(player)

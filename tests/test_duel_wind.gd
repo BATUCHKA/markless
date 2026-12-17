@@ -15,7 +15,7 @@ func _initialize() -> void:
 	var player = trial.player
 	var arena = trial.arena
 	TestUtil.check(boss != null and player.powers == ["sand"], "the wind duel spawns the wind noble; Iset has the sand wall")
-	TestUtil.check(boss.attack_order == ["cyclone", "blades", "gust"], "wind points: cyclone -> blades -> gust")
+	TestUtil.check(boss.attack_order == ["cyclone", "blades", "gust"], "wind attacks: cyclone -> blades -> gust")
 	boss.set_physics_process(false)
 	player.set_physics_process(false)
 

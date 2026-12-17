@@ -15,7 +15,7 @@ func _initialize() -> void:
 	var player = trial.player
 	var arena = trial.arena
 	TestUtil.check(boss != null and player.powers == ["sand", "wind"], "the lightning duel spawns the lightning noble; Iset has sand and wind")
-	TestUtil.check(boss.attack_order == ["sky", "blink", "chain"], "lightning points: sky -> blink -> chain")
+	TestUtil.check(boss.attack_order == ["sky", "blink", "chain"], "lightning attacks: sky -> blink -> chain")
 	TestUtil.check(boss.big_attack() == "sky", "the sky strike is the big attack")
 	boss.set_physics_process(false)
 	player.set_physics_process(false)

@@ -15,7 +15,7 @@ func _initialize() -> void:
 	var player = trial.player
 	var arena = trial.arena
 	TestUtil.check(cassian != null and player.powers == ["sand", "wind", "lightning"], "Cassian's duel: Iset has sand, wind and lightning")
-	TestUtil.check(cassian.attack_order == ["fire_line", "burst", "fireball"] and not cassian.absorbs, "fire points: fire line -> burst -> fireball; Cassian does not absorb")
+	TestUtil.check(cassian.attack_order == ["fire_line", "burst", "fireball"] and not cassian.absorbs, "fire attacks: fire line -> burst -> fireball; Cassian does not absorb")
 	TestUtil.check(get_nodes_in_group("jars").is_empty(), "no fire flasks any more")
 	cassian.set_physics_process(false)
 	player.set_physics_process(false)

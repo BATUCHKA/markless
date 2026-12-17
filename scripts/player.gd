@@ -57,6 +57,9 @@ var facing := Vector2.DOWN
 var dash_left := 0.0              # seconds of dash remaining
 var dash_cooldown_left := 0.0
 var dash_dir := Vector2.ZERO
+var charge_glow_left := 0.0        # she took the charge of charged ground (lightning duel)
+var _on_charge := 0.0              # seconds standing on charged ground
+var _charged_fx: Sprite2D
 var dash_scale := 1.0              # the wind duel: 2.0 with the wind at her back, 0.5 into it
 var invulnerable_time := 0.0      # seconds left where hits are ignored
 var anim_time := 0.0
@@ -94,6 +97,7 @@ func _physics_process(delta: float) -> void:
 	_reel_left = maxf(_reel_left - delta, 0.0)
 	_stars.visible = _reel_left > 0.0
 	_stride_left = maxf(_stride_left - delta, 0.0)
+	_charged_ground(delta)
 	if mouse_aim:
 		_aim_point = get_global_mouse_position()   # the camera moves: keep the cursor's world spot fresh
 		queue_redraw()
@@ -203,10 +207,50 @@ func aim_at(point: Vector2) -> void:
 func show_aim() -> bool:
 	return mouse_aim and not powers.is_empty()
 
+## Charged ground hurts when she stands on it too long (dashing across is safe).
+func _charged_ground(delta: float) -> void:
+	charge_glow_left = maxf(charge_glow_left - delta, 0.0)
+	if is_instance_valid(_charged_fx):
+		_charged_fx.visible = charge_glow_left > 0.0
+		_charged_fx.frame = Fx.loop_frame(4, charge_glow_left, 10.0)
+	if dash_left <= 0.0 and ChargedTile.at(get_tree(), global_position):
+		_on_charge += delta
+		if _on_charge >= ChargedTile.STAND_LIMIT:
+			_on_charge = 0.0
+			hurt(1)
+	else:
+		_on_charge = 0.0
+
+## A perfect strike / counter from charged ground: the charge flows into her. True if it did.
+func take_charge() -> bool:
+	if not is_inside_tree():
+		return false
+	var tile := ChargedTile.at(get_tree(), global_position)
+	if tile == null:
+		return false
+	tile.drain()
+	_on_charge = 0.0
+	charge_glow_left = 1.5
+	Fx.spawn(get_parent(), "fx_charge_absorb.png", 6, global_position + Vector2(0, -6), 0.4, 6)
+	Sfx.play("zap")
+	if _charged_fx == null:
+		var tex := Fx.tex("iset_charged.png")
+		if tex:
+			_charged_fx = Sprite2D.new()
+			_charged_fx.texture = tex
+			_charged_fx.hframes = 4
+			_charged_fx.scale = sprite.scale
+			_charged_fx.position = sprite.position
+			_charged_fx.z_index = 1
+			add_child(_charged_fx)
+	if is_instance_valid(_charged_fx):
+		_charged_fx.visible = true
+	return true
+
 ## Movement speed multiplier (wind stride).
 func speed_scale() -> float:
 	var s := STRIDE_SPEED if _stride_left > 0.0 else 1.0
-	if is_inside_tree() and Quicksand.at(get_tree(), global_position):
+	if is_inside_tree() and (Quicksand.at(get_tree(), global_position) or SandPrison.slows(get_tree(), global_position)):
 		s *= Quicksand.WADE_SCALE   # wading through the sand noble's quicksand
 	return s
 
