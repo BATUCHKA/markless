@@ -22,7 +22,7 @@ eg_zap         zap1 - Kenney - Digital Audio - CC0
 eg_thunder     sfx100v2_thunder_01 - rubberduck - 100-cc0-sfx-2 - CC0
 eg_fire        spell_fire_01 - rubberduck - 80-cc0-rpg-sfx - CC0
 eg_punch       impactPunch_heavy_000 - Kenney - Impact Sounds - CC0
-eg_hurt        one grunt from "Female Hurt Grunts/Groans" - AuraVoice - female-hurt-grunts-groans - CC0
+eg_hurt_clank  bronze helmet clank, synthesized for Markless (tools: Python) - CC0
 eg_accept      confirmation_001 - Kenney - Interface Sounds - CC0
 eg_click       click_001 - Kenney - Interface Sounds - CC0
 eg_power       powerUp2 - Kenney - Digital Audio - CC0

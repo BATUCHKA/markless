@@ -1,6 +1,7 @@
 extends Node2D
 ## Generic story scene: a small room with the people who speak in it standing side by side.
 ## Plays the lines for Game.story_key, then goes to the next chapter.
+## SKIPPABLE scenes show a skip button (top right; Tab works too) that goes straight on.
 
 const ROOM := [
 	"####################",
@@ -26,8 +27,13 @@ const LIGHT := {
 	"epilogue": Color(1.0, 0.95, 0.85),
 }
 
+## Scenes that can be skipped (the intro). Add camp1.. here to make those skippable too.
+const SKIPPABLE := ["prologue"]
+
 @onready var box = $DialogueBox
 var actors := {}   # speaker -> Sprite2D
+var skip_button: Button   # null when this scene cannot be skipped
+var _done := false
 
 func _ready() -> void:
 	var arena := Arena.new()
@@ -40,6 +46,31 @@ func _ready() -> void:
 	box.speaker_changed.connect(_on_speaker)
 	box.finished.connect(_on_finished)
 	box.play(lines)
+	if SKIPPABLE.has(Game.story_key):
+		_add_skip_button()
+
+func _add_skip_button() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 11   # above the dialogue box
+	skip_button = Button.new()
+	skip_button.text = "Алгасах (Tab)"
+	skip_button.focus_mode = Control.FOCUS_NONE   # Space / Enter stay for the dialogue
+	skip_button.add_theme_font_size_override("font_size", 8)
+	skip_button.pressed.connect(skip)
+	layer.add_child(skip_button)
+	skip_button.size = skip_button.get_combined_minimum_size()   # as wide as its text
+	skip_button.position = Vector2(320 - skip_button.size.x - 4, 4)
+	add_child(layer)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if skip_button and event.is_action_pressed("skip"):
+		skip()
+		get_viewport().set_input_as_handled()
+
+## Leaves the scene now, without the rest of the lines.
+func skip() -> void:
+	box.active = false
+	_on_finished()
 
 ## Everyone who speaks (and has a body) stands in a row, facing the middle.
 func _place_actors(lines: Array) -> void:
@@ -73,4 +104,7 @@ func _on_speaker(who: String) -> void:
 	t.tween_property(s, "position:y", 74.0, 0.08)
 
 func _on_finished() -> void:
+	if _done:   # skip and the last line together must not jump two chapters
+		return
+	_done = true
 	Game.next()

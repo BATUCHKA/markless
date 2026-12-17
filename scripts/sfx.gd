@@ -6,7 +6,7 @@ const D := "res://assets/sfx/"
 const SOUNDS := {
 	"dash": D + "eg_swish.wav",      # dash, quick moves
 	"land": D + "eg_impact.wav",
-	"hurt": D + "eg_hurt.wav",       # Iset is hit
+	"hurt": D + "eg_hurt_clank.wav", # Iset is hit: a clank on her bronze helmet (no voice)
 	"punch": D + "eg_punch.wav",     # a mage is hit (strike, skill)
 	"tap": D + "eg_click.wav",       # each J press in the strike test
 	"sand": D + "eg_sand.wav",
@@ -29,6 +29,7 @@ const SOUNDS := {
 
 var music_player := AudioStreamPlayer.new()
 var current_music := ""
+var music_held := false   # paused for a moment (the Хоосон Сав gather)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -64,3 +65,8 @@ func music(track: String) -> void:
 	stream.set("loop", true)   # AudioStreamOggVorbis and AudioStreamMP3 both have `loop`
 	music_player.stream = stream
 	music_player.play()
+
+## Pauses (on) or resumes (off) the current track where it is.
+func hold_music(on: bool) -> void:
+	music_held = on
+	music_player.stream_paused = on

@@ -39,6 +39,14 @@ func powers() -> Array[String]:
 func skill(element: String) -> String:
 	return chosen.get(element, Skills.ids(element)[0] if not Skills.ids(element).is_empty() else "")
 
+var quit_requested := false   # tests (dry_run): quit_game() was called
+
+## Closes the game completely (title menu «Гарах», pause X).
+func quit_game() -> void:
+	quit_requested = true
+	if not dry_run:
+		get_tree().quit()
+
 func start_new() -> void:
 	index = 0
 	chosen = {}

@@ -55,9 +55,8 @@ func _initialize() -> void:
 	player.global_position = arena.cell_center(Vector2i(5, 2))
 
 	boss._cooldown_left = 0.0   # about to attack when she strikes
-	TestUtil.check(boss.try_strike(player) and boss.prompt.needed == Boss.MASH_BASE, "first point: %d presses" % Boss.MASH_BASE)
-	for k in boss.prompt.needed:
-		boss.prompt.press()
+	TestUtil.check(boss.try_strike(player) and is_equal_approx(boss.prompt.shrink_time, Boss.RING_TIME), "first point: the ring takes %.2f s" % Boss.RING_TIME)
+	TestUtil.ring(boss.prompt)
 	TestUtil.check(boss.points_closed == 1 and game.duel_points == 1 and boss.is_blocked("a"), "a right key closes point 1 and blocks attack a")
 	TestUtil.check(is_equal_approx(boss.daze_left, Boss.DAZE_TIME) and is_equal_approx(Boss.DAZE_TIME, 0.6), "a struck point stuns him briefly (no free hits for long)")
 	TestUtil.check(boss._cooldown_left >= boss.current_cooldown() - 0.01, "after the stun he waits a full pause before attacking again (no instant blink / attack)")
@@ -66,7 +65,7 @@ func _initialize() -> void:
 
 	boss.open_window()
 	boss.try_strike(player)
-	TestUtil.check(boss.prompt.needed == Boss.MASH_BASE + Boss.MASH_PER_POINT, "second point needs more presses")
+	TestUtil.check(boss.prompt.shrink_time < Boss.RING_TIME, "second point: the ring shrinks faster")
 	var dist_before: float = player.global_position.distance_to(boss.global_position)
 	boss.prompt.tick(99.0)   # too slow: fails
 	TestUtil.check(player.hp == 2, "a failed strike costs a heart (hp %d)" % player.hp)
@@ -106,7 +105,7 @@ func _initialize() -> void:
 	player.global_position = boss.global_position + Vector2(player.STRIKE_RANGE - 4.0, 0)
 	await physics_frame
 	await physics_frame
-	TestUtil.check(boss.prompt.active, "coming close to an open mage starts the key test (no J needed)")
+	TestUtil.check(boss.prompt.active, "coming close to an open mage starts the ring (no J needed)")
 	boss.prompt.cancel()
 	boss.window_left = 0.0
 	player.global_position = arena.cell_center(Vector2i(15, 2))
@@ -120,9 +119,8 @@ func _initialize() -> void:
 	boss.open_window()
 	player.global_position = arena.cell_center(Vector2i(5, 2))
 	boss.try_strike(player)
-	TestUtil.check(boss.prompt.needed == Boss.MASH_BASE + 2 * Boss.MASH_PER_POINT, "third point needs even more presses")
-	for k in boss.prompt.needed:
-		boss.prompt.press()
+	TestUtil.check(is_equal_approx(boss.prompt.shrink_time, Boss.RING_TIME - 2 * Boss.RING_PER_POINT), "third point: faster still")
+	TestUtil.ring(boss.prompt)
 	TestUtil.check(boss.beaten and defeated == 0, "the absorb plays before defeated")
 	await create_timer(Boss.ABSORB_TIME + 0.2).timeout
 	TestUtil.check(defeated == 1, "third point -> defeated after the absorb")
@@ -142,8 +140,7 @@ func _initialize() -> void:
 	player.global_position = arena.cell_center(Vector2i(5, 3))
 	c.open_window()
 	c.try_strike(player)
-	for k in c.prompt.needed:
-		c.prompt.press()
+	TestUtil.ring(c.prompt)
 	TestUtil.check(c_def[0] == 1, "a boss that does not absorb is defeated at once")
 	TestUtil.check(Engine.time_scale == 1.0, "time runs normally after the duel")
 
@@ -190,8 +187,7 @@ func _initialize() -> void:
 	b3._busy_left = 5.0
 	b3.stun()
 	b3.try_strike(player)
-	for k in b3.prompt.needed:
-		b3.prompt.press()
+	TestUtil.ring(b3.prompt)
 	TestUtil.check(b3.is_blocked("a") and b3._busy_left <= 0.0 and b3._current_attack == "", "closing a point cuts off that attack if it is still running (M3)")
 	TestUtil.check(b3.daze_left > 0.0, "a struck point leaves the boss dazed")
 	TestUtil.check(player.strips.current == "strike", "Iset plays her strike when the point is hit")
@@ -228,15 +224,14 @@ func _initialize() -> void:
 	player.global_position = arena.cell_center(Vector2i(9, 3))
 	h.open_window()
 	h.try_strike(player)
-	for k in h.prompt.needed:
-		h.prompt.press()
+	TestUtil.ring(h.prompt)
 	TestUtil.check(Boss.POINT_DAMAGE == 1 and h.hp == 4, "a strike takes 1 HP, like a skill hit")
 	h.points_closed = 5
 	TestUtil.check(not h.is_blocked(h.attack_order[-1]), "his last attack is never blocked (he can always fight on)")
 	h.daze_left = 0.0
 	h.open_window()
 	h.try_strike(player)
-	TestUtil.check(h.prompt.needed == Boss.MASH_BASE + 2 * Boss.MASH_PER_POINT, "the press count stops growing after the third point")
+	TestUtil.check(is_equal_approx(h.prompt.shrink_time, Boss.RING_TIME - 2 * Boss.RING_PER_POINT), "the ring stops speeding up after the third point")
 	h.prompt.cancel()
 	h.window_left = 0.0
 	var h_def := [0]

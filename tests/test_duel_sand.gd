@@ -66,5 +66,4 @@ func _close_point(boss, player) -> void:
 	boss.daze_left = 0.0   # the daze of the last strike has worn off
 	player.global_position = boss.global_position + Vector2(10, 0)
 	player.strike()
-	for k in boss.prompt.needed:
-		boss.prompt.press()
+	TestUtil.ring(boss.prompt)

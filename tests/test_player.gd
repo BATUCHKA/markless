@@ -109,6 +109,7 @@ func _initialize() -> void:
 	var died := [false]
 	player.died.connect(func(): died[0] = true)
 	player.invulnerable_time = 0.0
+	player.dash_left = 0.0   # physics is off here: end the earlier dash (a hit mid-dash is a perfect dodge)
 	player.hurt(2)
 	TestUtil.check(died[0], "HP 0 emits died")
 	TestUtil.done(self)

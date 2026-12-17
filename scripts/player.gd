@@ -2,9 +2,14 @@ extends CharacterBody2D
 ## Iset. No weapon: she dodges, strikes a boss's points (J -> key test) and uses the skill she
 ## picked from each mage she beat: sand on Q, wind on E, lightning on R (see Skills).
 ## The more mages she has beaten, the faster her skills come back (LEVEL_COOLDOWN).
+## Perfect dodge: an attack touches her mid-dash -> slow motion, gold flash, the mages are
+## exposed for a counter (see Boss.counter). Strikes and perfect dodges fill the Хоосон Сав
+## meter (vessel); full -> F unleashes it (ultimate()).
 
 signal died
 signal changed  # HP changed (the HUD listens)
+signal perfect_dodged
+signal unleashed
 
 const SPEED := 80.0
 const DASH_SPEED := 220.0
@@ -24,6 +29,16 @@ const CLOAK_RADIUS := 26.0
 const STRIDE_TIME := 1.0
 const STRIDE_SPEED := 2.0
 const SHIELD_GRACE := 0.4
+const RECOIL_DISTANCE := 2.0 * DASH_SPEED * DASH_TIME   # thrown back after a landed strike: 2 dashes
+const RECOIL_TIME := 0.2
+const PERFECT_SLOW := 0.3          # time scale of the slow motion after a perfect dodge
+const PERFECT_TIME := 0.7          # real seconds of slow motion = the counter window
+const VESSEL_GAIN := {"perfect": 0.35, "good": 0.2, "counter": 0.3, "dodge": 0.2}
+const VESSEL_CHARGE := 1.2         # real seconds she gathers the elements before the release
+const VESSEL_SLOW := 0.2           # the world crawls while she gathers
+const VESSEL_DAMAGE := 3
+const ELEMENT_COLOURS := {"sand": Color(0.95, 0.78, 0.4), "wind": Color(0.45, 0.95, 0.85), "lightning": Color(0.72, 0.6, 1.0), "fire": Color(1.0, 0.5, 0.25)}
+const CHANT := "ХҮРЭЛ ДУУЛГА!  ХҮРЭЛ ДУУЛГА!"
 
 var arena: Arena                  # set by the trial
 var hp := MAX_HP
@@ -44,11 +59,18 @@ var dash_cooldown_left := 0.0
 var dash_dir := Vector2.ZERO
 var invulnerable_time := 0.0      # seconds left where hits are ignored
 var anim_time := 0.0
+var vessel := 0.0                 # Хоосон Сав meter, 0..1
+var unleashing := false
+var _dodged_this_dash := false
+var _charge_time := 0.0           # real seconds into the gather (drives the swirl)
+var _charge_fx: Sprite2D
 
 @onready var sprite: Sprite2D = $Sprite
 var strips: Strips                # strike / hurt / dash / cast / blink art (optional)
 var _stars := DazeStars.new()     # over her head while she reels from a hit
 var _reel_left := 0.0
+var recoil_left := 0.0            # seconds of being thrown back after a strike (no i-frames: not a dash)
+var _recoil_vel := Vector2.ZERO
 
 func _ready() -> void:
 	powers = Game.powers()
@@ -79,7 +101,10 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if dash_left > 0.0:
+	if recoil_left > 0.0001:
+		velocity = _recoil_vel * minf(recoil_left, delta) / delta   # the last frame only goes the rest of the way
+		recoil_left -= delta
+	elif dash_left > 0.0:
 		dash_left -= delta
 		velocity = dash_dir * DASH_SPEED
 	else:
@@ -89,7 +114,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()  # slides along walls, so a dash can never end inside one
 
 	_animate(delta, velocity != Vector2.ZERO)
-	sprite.visible = invulnerable_time <= 0.0 or int(invulnerable_time * 20) % 2 == 0
+	sprite.visible = unleashing or invulnerable_time <= 0.0 or int(invulnerable_time * 20) % 2 == 0   # no hurt blink while she gathers
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
@@ -105,12 +130,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		use_power("wind")
 	elif event.is_action_pressed("blink"):
 		use_power("lightning")
+	elif event.is_action_pressed("ultimate"):
+		ultimate()
 
 func dash(dir: Vector2) -> void:
 	if dash_cooldown_left > 0.0 or dir == Vector2.ZERO:
 		return
 	dash_dir = dir.normalized()
 	dash_left = DASH_TIME
+	_dodged_this_dash = false
 	Sfx.play("dash")
 	dash_cooldown_left = DASH_COOLDOWN
 	invulnerable_time = maxf(invulnerable_time, DASH_TIME)
@@ -261,6 +289,17 @@ func _draw() -> void:
 		draw_line(tip, tip - d.rotated(-0.5) * 5.0, c, 1.0)
 	if shielded:
 		draw_arc(Vector2(0, -6), 13.0, 0.0, TAU, 24, Color(0.75, 0.7, 1.0, 0.8), 1.0)
+	if unleashing:   # the absorbed elements swirl round her
+		var cols: Array = []
+		for p in powers:
+			cols.append(ELEMENT_COLOURS.get(p, Color(0.9, 0.7, 0.4)))
+		if cols.is_empty():
+			cols = [Color(0.85, 0.6, 0.3)]   # no powers yet: bronze
+		var n := 9
+		var r := 18.0 - 6.0 * minf(_charge_time / VESSEL_CHARGE, 1.0)
+		for i in n:
+			var a := TAU * i / n + _charge_time * 7.0
+			draw_circle(Vector2(cos(a) * r, sin(a) * r * 0.6 - 6.0), 1.6, cols[i % cols.size()])
 	if _cloak_left > 0.0:
 		var n := 6
 		for i in n:
@@ -329,11 +368,26 @@ func use_blink() -> bool:
 	Sfx.play("zap")
 	return true
 
+## She landed a strike: thrown back RECOIL_DISTANCE from `from`, so she cannot stand there and strike again.
+## Cancels a dash (the bounce is not a dodge).
+func recoil(from: Vector2) -> void:
+	var away := (global_position - from).normalized()
+	if away == Vector2.ZERO:
+		away = -facing if facing != Vector2.ZERO else Vector2.LEFT
+	dash_left = 0.0
+	recoil_left = RECOIL_TIME
+	_recoil_vel = away * RECOIL_DISTANCE / RECOIL_TIME
+
 ## Pushed by a hit or a gust. Slides, so it never ends inside a wall.
 func knock(offset: Vector2) -> void:
 	move_and_collide(offset)
 
-func hurt(amount: int) -> void:
+## `dodgeable` false: a cost she cannot dash out of (a missed strike).
+func hurt(amount: int, dodgeable := true) -> void:
+	if dodgeable and dash_left > 0.0 and hp > 0:
+		if not _dodged_this_dash:
+			perfect_dodge()
+		return
 	if invulnerable_time > 0.0 or hp <= 0:
 		return
 	if shielded:   # the lightning shield takes this hit
@@ -350,6 +404,111 @@ func hurt(amount: int) -> void:
 	changed.emit()
 	if hp == 0:
 		died.emit()
+
+## An attack touched her mid-dash: slow motion, a gold flash, and every mage is exposed
+## for PERFECT_TIME (real seconds): J counters (Boss.counter).
+func perfect_dodge() -> void:
+	_dodged_this_dash = true
+	invulnerable_time = maxf(invulnerable_time, 0.3)
+	Fx.spawn(get_parent(), "fx_perfect_dodge.png", 6, global_position + Vector2(0, -6), 0.15, 7)
+	Juice.flash(get_tree(), Color(1.0, 0.82, 0.3, 0.35), 0.35)
+	Sfx.play("power")
+	Juice.slow(get_tree(), PERFECT_SLOW, PERFECT_TIME)
+	var bosses := get_tree().get_nodes_in_group("bosses")
+	for b in bosses:
+		if b.has_method("expose"):
+			b.expose(true)
+	add_vessel("dodge")
+	perfect_dodged.emit()
+	await get_tree().create_timer(PERFECT_TIME, true, false, true).timeout
+	for b in bosses:
+		if is_instance_valid(b) and b.has_method("expose"):
+			b.expose(false)
+
+## A strike ("perfect" / "good" / "counter") or a perfect dodge ("dodge") fills the meter.
+func add_vessel(kind: String) -> void:
+	var was_full := vessel >= 1.0
+	vessel = minf(vessel + VESSEL_GAIN.get(kind, 0.0), 1.0)
+	if vessel >= 1.0 and not was_full:
+		Sfx.play("gong")   # ready: F
+
+## Хоосон Сав: the music stops, her helmet glows, the absorbed elements swirl round her and
+## the crowd chants; then the release hits every mage for VESSEL_DAMAGE. False if not ready.
+func ultimate() -> bool:
+	if vessel < 1.0 or unleashing or hp <= 0 or Engine.time_scale == 0.0:
+		return false   # time scale 0: a strike ring is up
+	unleashing = true
+	vessel = 0.0
+	_charge_time = 0.0
+	invulnerable_time = maxf(invulnerable_time, VESSEL_CHARGE + 0.4)
+	Sfx.hold_music(true)
+	Sfx.play("power")
+	Sfx.play("win")   # the crowd
+	strips.play("cast", VESSEL_CHARGE)
+	var charge_tex := Fx.tex("fx_vessel_charge.png")
+	if charge_tex:
+		_charge_fx = Sprite2D.new()
+		_charge_fx.texture = charge_tex
+		_charge_fx.hframes = 8
+		_charge_fx.position = Vector2(0, -8)
+		_charge_fx.z_index = 6
+		add_child(_charge_fx)
+	_chant()
+	Juice.slow(get_tree(), VESSEL_SLOW, VESSEL_CHARGE)
+	await get_tree().create_timer(VESSEL_CHARGE, true, false, true).timeout
+	if is_instance_valid(_charge_fx):
+		_charge_fx.queue_free()
+	Juice.end_slow()
+	for b in get_tree().get_nodes_in_group("bosses"):
+		if b.get("beaten"):
+			continue
+		var burst := Fx.spawn(get_parent(), "fx_vessel_release.png", 8, b.global_position + Vector2(0, -8), 0.6, 8)
+		if burst:
+			burst.scale = Vector2.ONE * 0.75
+		b.take_hit(VESSEL_DAMAGE)
+	Sfx.play("thunder")
+	Juice.flash(get_tree(), Color(1, 0.97, 0.85, 0.6), 0.4)
+	Juice.shake(get_tree(), 6.0, 0.4)
+	Juice.hit_freeze(get_tree(), 0.15)
+	Sfx.hold_music(false)
+	unleashing = false
+	sprite.self_modulate = Color.WHITE
+	queue_redraw()
+	unleashed.emit()
+	return true
+
+## «ХҮРЭЛ ДУУЛГА!» across the top while she gathers.
+func _chant() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 8
+	var label := Label.new()
+	label.text = CHANT
+	label.position = Vector2(0, 40)
+	label.size = Vector2(320, 20)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
+	label.add_theme_color_override("font_outline_color", Color(0.16, 0.1, 0.08))
+	label.add_theme_constant_override("outline_size", 4)
+	layer.add_child(label)
+	get_tree().root.add_child(layer)
+	var tw := label.create_tween().set_ignore_time_scale(true)
+	tw.tween_property(label, "scale", Vector2(1.08, 1.08), 0.2)
+	tw.tween_property(label, "scale", Vector2.ONE, 0.2)
+	tw.tween_property(label, "scale", Vector2(1.08, 1.08), 0.2)
+	tw.tween_property(label, "scale", Vector2.ONE, 0.2)
+	tw.tween_property(label, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(layer.queue_free)
+
+func _process(_delta: float) -> void:
+	if not unleashing:
+		return
+	_charge_time += get_process_delta_time() / maxf(Engine.time_scale, 0.01)   # real time
+	if is_instance_valid(_charge_fx):
+		_charge_fx.frame = Fx.loop_frame(8, _charge_time, 12.0)
+	var pulse := 1.3 + 0.4 * sin(_charge_time * 14.0)
+	sprite.self_modulate = Color(pulse, pulse * 0.9, 0.6)   # the helmet glows
+	queue_redraw()
 
 ## Sprite strip: frames 0-3 = idle, 4-7 = run. Faces right; flipped when facing left.
 func _animate(delta: float, moving: bool) -> void:

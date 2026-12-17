@@ -3,7 +3,10 @@ extends CharacterBody2D
 ## A noble Iset duels. Everything the three bosses share:
 ## - 3 points, one per attack. Closing a point blocks that attack for the rest of the duel.
 ## - After every attack (longest after its big one), or when stunned by Iset's power, the boss is open:
-##   its next point glows, and Iset can strike (J) -> StrikePrompt key test.
+##   its next point glows, and Iset can strike (J) -> StrikePrompt timing ring.
+##   Perfect timing: PERFECT_DAMAGE, good: POINT_DAMAGE, miss: he hits back.
+## - Iset dodged one of his attacks at the last moment: he is exposed (gold) for a moment;
+##   J then counters at once (no ring) for COUNTER_DAMAGE, even from a little way off.
 ## - Right keys: point closed, boss gets angrier. Wrong/slow: she loses a heart and is thrown back.
 ## - All points closed: the boss's power flows into Iset (absorb), then `defeated`.
 ## Closed points are kept on Game.duel_points, so dying does not undo them.
@@ -11,6 +14,7 @@ extends CharacterBody2D
 
 signal point_closed(points: int)
 signal strike_failed
+signal struck(grade: String)              # a point was struck: "perfect", "good" or "counter"
 signal window_opened
 signal defeated
 signal hp_changed(hp: int, max_hp: int)
@@ -20,10 +24,13 @@ const BASE_HP := 6                        # the first mage; +HP_PER_LEVEL for ev
 const HP_PER_LEVEL := 3
 const POINT_DAMAGE := 1                   # a struck point (same as a skill hit; the point also stuns)
 const SKILL_DAMAGE := 1                   # her sand shot / wind blade / bolt / a reflected shot
-const MASH_TIME := 2.5                    # real seconds to press J enough times
-const MASH_BASE := 5                      # presses for the first point of the first mage
-const MASH_PER_POINT := 2                 # + per point already closed (up to 2 points)
-const MASH_PER_LEVEL := 2                 # + per mage Iset already beat
+const PERFECT_DAMAGE := 3                 # a perfectly timed strike: triple
+const COUNTER_DAMAGE := 2                 # J right after a perfect dodge: double
+const COUNTER_RANGE := 150.0              # how far she lunges for a counter
+const RING_TIME := 1.0                    # real seconds the ring takes to meet the target (first point, first mage)
+const RING_PER_POINT := 0.08              # - per point already closed (up to 2 points)
+const RING_PER_LEVEL := 0.08              # - per mage Iset already beat
+const RING_MIN := 0.6
 const WINDOW_TIME := 2.5                  # open_window() default (tests, special cases)
 const FLINCH_TIME := 0.4                  # her skill / a reflected attack hits him: a short flinch
 const STRIKE_COOLDOWN := 1.0              # after a failed strike she must wait before the next one
@@ -50,6 +57,7 @@ var max_hp := BASE_HP
 var hp := BASE_HP
 var daze_left := 0.0
 var strike_cooldown_left := 0.0
+var exposed := false                      # after her perfect dodge: J counters at once
 var hit_flash := 0.0                      # seconds of red-white flash after Iset's skill hits him
 var prompt := StrikePrompt.new()
 
@@ -69,7 +77,7 @@ func _ready() -> void:
 	points_closed = _game().duel_points
 	attack_cooldown *= 1.0 - LEVEL_SPEEDUP * _game().powers().size()   # later mages are stronger
 	add_child(prompt)
-	prompt.succeeded.connect(_on_strike_succeeded)
+	prompt.succeeded.connect(func(grade): _land_point(PERFECT_DAMAGE if grade == "perfect" else POINT_DAMAGE, grade))
 	prompt.failed.connect(_on_strike_failed)
 	var sprite := get_node_or_null("Sprite") as Sprite2D
 	if sprite:
@@ -133,23 +141,45 @@ func stun() -> void:
 	if spark:
 		spark.scale = Vector2.ONE * 0.6
 
-## Iset pressed strike next to the boss. True if the key test started.
+## Iset pressed strike next to the boss. True if the ring (or a counter) started.
 func try_strike(player: Node2D) -> bool:
-	if beaten or prompt.active or daze_left > 0.0 or strike_cooldown_left > 0.0:
+	if beaten or prompt.active:
 		return false
-	if player.global_position.distance_to(global_position) > player.STRIKE_RANGE:
+	var dist := player.global_position.distance_to(global_position)
+	if exposed and dist <= COUNTER_RANGE:
+		counter(player)
+		return true
+	if daze_left > 0.0 or strike_cooldown_left > 0.0 or dist > player.STRIKE_RANGE:
 		return false
 	_striker = player
 	if player.has_signal("died") and not player.died.is_connected(prompt.cancel):
 		player.died.connect(prompt.cancel)   # dying mid-test ends it (and the slow motion)
-	prompt.start(mash_count(), MASH_TIME)
+	prompt.start(ring_time(), self)
 	return true
 
-## How many J presses the strike test asks for now.
-func mash_count() -> int:
-	return MASH_BASE + MASH_PER_POINT * mini(points_closed, 2) + MASH_PER_LEVEL * _game().powers().size()
+## Seconds the ring takes to meet the target now (later points and later mages: faster).
+func ring_time() -> float:
+	var t: float = RING_TIME - RING_PER_POINT * mini(points_closed, 2) - RING_PER_LEVEL * _game().powers().size()
+	return maxf(t, RING_MIN)
 
-func _on_strike_succeeded() -> void:
+## Her perfect dodge opened him (on) or the moment passed (off).
+func expose(on: bool) -> void:
+	exposed = on and not beaten
+
+## J right after a perfect dodge: she lunges to him and hits at once, double damage.
+func counter(player: Node2D) -> void:
+	exposed = false
+	_striker = player
+	var side := (player.global_position - global_position).normalized()
+	if side == Vector2.ZERO:
+		side = Vector2.RIGHT
+	if player is CharacterBody2D:
+		var goal := global_position + side * 14.0 - player.global_position
+		player.move_and_collide(goal)   # stops at a wall rather than going through it
+	_land_point(COUNTER_DAMAGE, "counter")
+
+## A point is struck (ring or counter): closes it, stuns him, takes `damage` HP.
+func _land_point(damage: int, grade: String) -> void:
 	points_closed += 1
 	_game().duel_points = points_closed
 	window_left = 0.0
@@ -159,16 +189,27 @@ func _on_strike_succeeded() -> void:
 		_current_attack = ""
 		_cooldown_left = current_cooldown()
 	_sfx("punch")
-	Fx.spawn(get_parent(), "fx_strike_hit.png", 4, global_position + Vector2(0, -8), 0.3, 6)
+	if grade == "good":
+		Fx.spawn(get_parent(), "fx_strike_hit.png", 4, global_position + Vector2(0, -8), 0.3, 6)
+	else:   # perfect / counter: the gold burst, a hit freeze and a shake
+		Fx.spawn(get_parent(), "fx_counter_hit.png", 6, global_position + Vector2(0, -8), 0.4, 7)
+		_sfx("thunder")
+		Juice.hit_freeze(get_tree(), 0.12)
+		Juice.shake(get_tree(), 4.0 if grade == "perfect" else 3.0)
 	if strips:
 		strips.play("hit", 0.35)
 	if is_instance_valid(_striker) and _striker.get("strips"):
 		_striker.strips.play("strike", 0.45)
+	if is_instance_valid(_striker) and _striker.has_method("recoil"):
+		_striker.recoil(global_position)   # out of reach: no standing there striking again
 	daze_left = DAZE_TIME
 	# After the stun he only walks for a full pause (no instant attack or blink away): her chance to follow up.
 	_cooldown_left = maxf(_cooldown_left, current_cooldown())
 	point_closed.emit(points_closed)
-	_damage(POINT_DAMAGE)
+	struck.emit(grade)
+	if is_instance_valid(_striker) and _striker.has_method("add_vessel"):
+		_striker.add_vessel(grade)
+	_damage(damage)
 	if beaten:
 		daze_left = 0.0
 
@@ -187,6 +228,7 @@ func _damage(amount: int) -> void:
 	if hp > 0 or beaten:
 		return
 	beaten = true
+	exposed = false
 	window_left = 0.0
 	if absorbs:
 		_absorb()
@@ -198,7 +240,7 @@ func _on_strike_failed() -> void:
 	strike_cooldown_left = STRIKE_COOLDOWN
 	if is_instance_valid(_striker):
 		_striker.invulnerable_time = 0.0   # a dash during the test does not dodge the cost
-		_striker.hurt(1)
+		_striker.hurt(1, false)
 		var away := (_striker.global_position - global_position).normalized()
 		if away == Vector2.ZERO:
 			away = Vector2.DOWN
@@ -270,8 +312,8 @@ func _attack_finished() -> void:
 ## Iset walks up to an open mage: the key test starts by itself (J works too).
 func _auto_strike() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node2D
-	if player == null or prompt.active or player.get("hp") == 0:
-		return
+	if player == null or prompt.active or exposed or player.get("hp") == 0:
+		return   # exposed: J counters, walking up does not start the ring
 	if player.global_position.distance_to(global_position) <= player.STRIKE_RANGE and try_strike(player):
 		if player.get("strips"):
 			player.strips.play("strike", 0.45)
@@ -304,11 +346,14 @@ func _animate(delta: float) -> void:
 	var open := window_left > 0.0 or prompt.active or daze_left > 0.0
 	_stars.visible = daze_left > 0.0 and not beaten
 	sprite.modulate = colour.lightened(0.5) if window_left > 0.0 and (strips == null or not strips.strips.has("tired")) else Color.WHITE
+	if exposed:
+		sprite.modulate = Color(1.6, 1.3, 0.5)   # gold: counter now
 	if hit_flash > 0.0:
 		hit_flash = maxf(hit_flash - delta, 0.0)
 		sprite.modulate = Color(1.0, 0.45, 0.4) if int(hit_flash * 20.0) % 2 == 0 else Color(2, 2, 2)
 	if _glow:
-		_glow.visible = window_left > 0.0 and not prompt.active
+		_glow.visible = (window_left > 0.0 or exposed) and not prompt.active
+		_glow.modulate = Color(1.5, 1.2, 0.4) if exposed else Color.WHITE
 		_glow.frame = Fx.loop_frame(4, _anim, 1.5)
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player and not (beaten and absorbs):

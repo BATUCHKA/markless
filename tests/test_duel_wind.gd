@@ -71,9 +71,8 @@ func _initialize() -> void:
 	player.global_position = boss.global_position + Vector2(10, 0)
 	boss.open_window()
 	player.strike()
-	TestUtil.check(boss.prompt.needed == Boss.MASH_BASE + Boss.MASH_PER_LEVEL, "the 2nd mage needs more presses (%d)" % boss.prompt.needed)
-	for k in boss.prompt.needed:
-		boss.prompt.press()
+	TestUtil.check(is_equal_approx(boss.prompt.shrink_time, Boss.RING_TIME - Boss.RING_PER_LEVEL), "the 2nd mage: faster ring (%.2f s)" % boss.prompt.shrink_time)
+	TestUtil.ring(boss.prompt)
 	for i in 20:   # strike until his HP is gone
 		if boss.beaten:
 			break
@@ -81,8 +80,7 @@ func _initialize() -> void:
 		player.global_position = boss.global_position + Vector2(10, 0)
 		boss.open_window()
 		player.strike()
-		for k in boss.prompt.needed:
-			boss.prompt.press()
+		TestUtil.ring(boss.prompt)
 	await create_timer(Boss.ABSORB_TIME + 0.3).timeout
 	TestUtil.check(trial.finished, "strikes until his HP is gone win the wind duel")
 	# Backing away is slow (half speed): after a stun she can catch him with a dash.

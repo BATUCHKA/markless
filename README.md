@@ -14,12 +14,16 @@ Open the folder in **Godot 4.7** and press **F5** (or `Godot --path .`).
 | WASD / arrows | move | алхах |
 | Space | dash · next line | зугтах · дараагийн мөр |
 | J · left mouse | strike a point | цэг цохих |
-| J · left mouse (fast) | the strike test: press it N times in 2.5 s | J-г хурдан дарах (N удаа, 2.5 сек) |
+| J · left mouse (timed) | the strike ring: press once as the ring meets the target (perfect 3× · good 1× · miss: he hits back) | цагираг байтай давхцах мөчид J дарах (төгс 3× · сайн 1× · алдвал тэр цохино) |
+| Space at the last moment | perfect dodge: time slows, the mage turns gold, J counters at once (2×) | яг сүүлийн мөчид зугтах: цаг удааширна, J дарвал шууд эсрэг цохилт (2×) |
+| F | Хоосон Сав: when the meter (top left) is full, hit every mage for 3 | Хоосон Сав: хэмжүүр дүүрэхэд бүх шидтэнийг 3-аар цохино |
 | Q | the sand skill you picked (wall / shot / cloak) | элсний ур чадвар |
 | E | the wind skill you picked (push / blade / stride) | салхины ур чадвар |
 | R | the lightning skill you picked (blink / bolt / shield) | аянгын ур чадвар |
 | 1 2 3 | pick a skill after beating a mage | ур чадвар сонгох |
-| Esc | pause (R restart, **N next chapter**, Q title) | зогсоох |
+| Tab · the button top right | skip the intro | танилцуулгыг алгасах |
+| Esc | pause (R restart, **N next chapter**, C controls, Q title, X quit the game) | зогсоох (C удирдлага, X гарах) |
+| Title menu | Эхлэх · Удирдлага (all keys) · Гарах (quit) — A/D + Space, or click | эхлэх · удирдлага · гарах |
 
 **Demo tip:** press Esc → N to jump to the next chapter.
 

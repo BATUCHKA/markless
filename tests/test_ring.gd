@@ -75,9 +75,8 @@ func _initialize() -> void:
 		cassian.open_window()
 		player.strike()
 		if i == 0:
-			TestUtil.check(cassian.prompt.needed >= Boss.MASH_BASE + 3 * Boss.MASH_PER_LEVEL, "Cassian needs the most presses (%d)" % cassian.prompt.needed)
-		for k in cassian.prompt.needed:
-			cassian.prompt.press()
+			TestUtil.check(cassian.prompt.shrink_time <= Boss.RING_TIME - 3 * Boss.RING_PER_LEVEL + 0.001, "Cassian has the fastest ring (%.2f s)" % cassian.prompt.shrink_time)
+		TestUtil.ring(cassian.prompt)
 	await process_frame
 	TestUtil.check(trial.finished, "Cassian does not absorb: defeated as soon as his HP is gone")
 	TestUtil.check(game.CHAPTERS[game.index] == "story:finale_truth", "beating Cassian leads straight to the emperor (no fire-catching scene)")

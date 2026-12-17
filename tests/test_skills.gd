@@ -118,6 +118,26 @@ func _initialize() -> void:
 	pick.picked.connect(func(id): got[0] = id)
 	pick.open("wind")
 	TestUtil.check(pick.cards.size() == 3, "the pick screen shows three cards")
+	var space := InputEventKey.new()
+	space.physical_keycode = KEY_SPACE
+	space.pressed = true
+	var right := InputEventKey.new()
+	right.physical_keycode = KEY_D
+	right.pressed = true
+	pick._unhandled_input(space)
+	TestUtil.check(pick.visible and got[0] == "", "Space right after it opens picks nothing (the dialogue's last press)")
+	pick._opened_msec -= 1000   # the input delay has passed
+	TestUtil.check(pick.selected == -1, "no card is highlighted at first")
+	pick._unhandled_input(space)
+	TestUtil.check(pick.visible and got[0] == "", "Space with no card highlighted picks nothing: she must choose")
+	pick._unhandled_input(right)
+	pick._unhandled_input(right)
+	TestUtil.check(pick.selected == 1, "D moves the highlight (card 2)")
+	pick._unhandled_input(space)
+	TestUtil.check(got[0] == "blade" and not pick.visible, "Space then picks the highlighted card")
+	got[0] = ""
+	pick.open("wind")
+	pick._opened_msec -= 1000
 	pick.choose(2)
 	TestUtil.check(got[0] == "stride" and not pick.visible, "choosing card 3 picks wind stride")
 
