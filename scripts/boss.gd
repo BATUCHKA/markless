@@ -16,6 +16,7 @@ signal point_closed(points: int)
 signal strike_failed
 signal struck(grade: String)              # a point was struck: "perfect", "good" or "counter"
 signal window_opened
+signal armour_clinked                    # a strike or skill bounced off his armour
 signal defeated
 signal hp_changed(hp: int, max_hp: int)
 
@@ -39,6 +40,7 @@ const ABSORB_TIME := 1.5
 const ANGER_PER_POINT := 0.25
 const LEVEL_SPEEDUP := 0.1                # per mage Iset already beat: cooldowns -10 %
 const DAZE_TIME := 0.6                    # after a point is struck: a short stun (long stuns gave free skill hits)
+const CLINK_TIME := 0.4                   # one clank per this many seconds
 const RETREAT_SCALE := 0.5                # mages back away from Iset at this part of their speed
 
 # --- per boss (set by subclasses) ---
@@ -65,6 +67,7 @@ var _cooldown_left := 1.0
 var _busy_left := 0.0                     # current attack still running
 var _current_attack := ""
 var _rotation := 0
+var _clink_left := 0.0
 var _striker: Node2D = null
 var _anim := 0.0
 var strips: Strips                        # optional attack/tired/hit/drained art (see sheet)
@@ -151,6 +154,9 @@ func try_strike(player: Node2D) -> bool:
 		return true
 	if daze_left > 0.0 or strike_cooldown_left > 0.0 or dist > player.STRIKE_RANGE:
 		return false
+	if is_armoured():
+		clink()
+		return false
 	_striker = player
 	if player.has_signal("died") and not player.died.is_connected(prompt.cancel):
 		player.died.connect(prompt.cancel)   # dying mid-test ends it (and the slow motion)
@@ -214,8 +220,12 @@ func _land_point(damage: int, grade: String) -> void:
 		daze_left = 0.0
 
 ## Her skill hit him: dazed (open) and SKILL_DAMAGE off his HP.
-func take_hit(amount := SKILL_DAMAGE) -> void:
+## `pierce` (Хоосон Сав) goes through armour.
+func take_hit(amount := SKILL_DAMAGE, pierce := false) -> void:
 	if beaten:
+		return
+	if is_armoured() and not pierce:
+		clink()
 		return
 	stun()
 	_damage(amount)
@@ -274,6 +284,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	strike_cooldown_left = maxf(strike_cooldown_left - delta, 0.0)
+	_clink_left = maxf(_clink_left - delta, 0.0)
 	if daze_left <= 0.0:
 		_auto_strike()   # Iset walks up to him: the key test starts by itself (any time, J works too)
 		if prompt.active:
@@ -309,10 +320,27 @@ func _attack_finished() -> void:
 	_cooldown_left = current_cooldown()   # no tired pause: only a struck point stops him
 	_current_attack = ""
 
+## Override: true while strikes and skills bounce off him (the sand noble on his quicksand).
+## A counter after a perfect dodge and Хоосон Сав still go through.
+func is_armoured() -> bool:
+	return false
+
+## A strike or skill bounced off his armour: a dull clank and a grey spark, nothing else.
+func clink() -> void:
+	if _clink_left > 0.0:
+		return
+	_clink_left = CLINK_TIME
+	_sfx("impact")
+	if Fx.spawn(get_parent(), "fx_armour_clink.png", 4, global_position + Vector2(0, -10), 0.3, 6) == null:
+		var spark := Fx.spawn(get_parent(), "fx_hit_spark.png", 4, global_position + Vector2(0, -10), 0.3, 6)
+		if spark:
+			spark.modulate = Color(0.6, 0.6, 0.6)
+	armour_clinked.emit()
+
 ## Iset walks up to an open mage: the key test starts by itself (J works too).
 func _auto_strike() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node2D
-	if player == null or prompt.active or exposed or player.get("hp") == 0:
+	if player == null or prompt.active or exposed or player.get("hp") == 0 or is_armoured():
 		return   # exposed: J counters, walking up does not start the ring
 	if player.global_position.distance_to(global_position) <= player.STRIKE_RANGE and try_strike(player):
 		if player.get("strips"):

@@ -75,6 +75,9 @@ var _recoil_vel := Vector2.ZERO
 func _ready() -> void:
 	powers = Game.powers()
 	strips = Strips.new(sprite, "nara", ["strike", "hurt", "dash", "cast", "blink"])
+	var wade := Fx.tex("iset_wade.png")   # sunk to her shins in the sand noble's quicksand
+	if wade:
+		strips.strips["wade"] = wade
 	Fx.fit(sprite)
 	_stars.position = Vector2(0, -24)
 	_stars.z_index = 6
@@ -195,7 +198,10 @@ func show_aim() -> bool:
 
 ## Movement speed multiplier (wind stride).
 func speed_scale() -> float:
-	return STRIDE_SPEED if _stride_left > 0.0 else 1.0
+	var s := STRIDE_SPEED if _stride_left > 0.0 else 1.0
+	if is_inside_tree() and Quicksand.at(get_tree(), global_position):
+		s *= Quicksand.WADE_SCALE   # wading through the sand noble's quicksand
+	return s
 
 func _ready_for(element: String) -> bool:
 	return powers.has(element) and _cooldown_left(element) <= 0.0
@@ -465,7 +471,7 @@ func ultimate() -> bool:
 		var burst := Fx.spawn(get_parent(), "fx_vessel_release.png", 8, b.global_position + Vector2(0, -8), 0.6, 8)
 		if burst:
 			burst.scale = Vector2.ONE * 0.75
-		b.take_hit(VESSEL_DAMAGE)
+		b.take_hit(VESSEL_DAMAGE, true)   # pierces armour
 	Sfx.play("thunder")
 	Juice.flash(get_tree(), Color(1, 0.97, 0.85, 0.6), 0.4)
 	Juice.shake(get_tree(), 6.0, 0.4)
@@ -515,4 +521,11 @@ func _animate(delta: float, moving: bool) -> void:
 	if facing.x != 0.0:
 		sprite.flip_h = facing.x < 0
 	anim_time += delta * (10.0 if moving else 6.0)
+	var wading := moving and dash_left <= 0.0 and is_inside_tree() and Quicksand.at(get_tree(), global_position) != null
+	if wading and not strips.busy():
+		strips.play("wade", 0.5, Strips.LOOP)
+	elif not wading and strips.current == "wade":
+		strips.stop()
+	# The wade frames are 48 tall, the base 56: keep her feet on the same spot.
+	sprite.offset.y = 4.0 if strips.current == "wade" else 0.0
 	strips.apply(sprite, delta, (4 if moving else 0) + int(anim_time) % 4)

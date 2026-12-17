@@ -45,6 +45,9 @@ func _initialize() -> void:
 	await create_timer(boss._busy_left + 0.3).timeout
 	TestUtil.check(boss.window_left == 0.0, "the storm does not leave him tired: only a struck point stuns")
 	boss.set_physics_process(false)
+	TestUtil.check(not get_nodes_in_group("quicksand").is_empty(), "the storm leaves quicksand (see test_sand_gimmick)")
+	for q in get_nodes_in_group("quicksand"):
+		q.sink()   # off his sand: the rest of this test strikes him directly
 
 	# Dying starts the fight over.
 	_close_point(boss, player)

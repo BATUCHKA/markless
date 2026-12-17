@@ -32,6 +32,11 @@ Prologue → Trial 1 duel vs the **Sand mage** (absorb sand) → camp → Trial 
 (absorb wind) → camp → Trial 3 duel vs the **Lightning mage** (absorb lightning) → camp →
 Trial 4 duel vs **Cassian** (fire) → the emperor (*Truth*) → epilogue → credits.
 
+**Sand mage, "the sinking floor":** his sandstorm leaves quicksand (Iset wades at half speed).
+Standing on his own sand he is armoured (gold ring of sand): strikes and skills clank off.
+His spikes burst the sand under him — strike right after. A counter after a perfect dodge and
+Хоосон Сав go through the armour.
+
 ## Process (for the teacher)
 - Idea, research and originality check: `docs/research.md`
 - Design: `docs/superpowers/specs/2026-12-03-markless-design.md`
