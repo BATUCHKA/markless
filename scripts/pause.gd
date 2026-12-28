@@ -14,7 +14,7 @@ func _ready() -> void:
 	panel.size = Vector2(320, 180)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
-	label.text = "ТҮР ЗОГСЛОО\n\nESC: үргэлжлүүлэх\nR: дахин эхлэх\nN: дараагийн бүлэг\nC: удирдлага\nQ: үндсэн цэс рүү\nX: тоглоомоос гарах"
+	label.text = "ТҮР ЗОГСЛОО\n\nESC: үргэлжлүүлэх\nR: дахин эхлэх\nN: дараагийн бүлэг\nC: удирдлага\nQ: үндсэн цэс рүү" + ("" if OS.has_feature("web") else "\nX: тоглоомоос гарах")
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.size = Vector2(320, 150)
 	label.position = Vector2(0, 22)

@@ -44,7 +44,7 @@ var quit_requested := false   # tests (dry_run): quit_game() was called
 ## Closes the game completely (title menu «Гарах», pause X).
 func quit_game() -> void:
 	quit_requested = true
-	if not dry_run:
+	if not dry_run and not OS.has_feature("web"):   # a browser tab cannot close itself
 		get_tree().quit()
 
 func start_new() -> void:

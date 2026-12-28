@@ -18,6 +18,8 @@ const ROOM := [
 ]
 
 const MENU := [["start", "Эхлэх"], ["controls", "Удирдлага"], ["quit", "Гарах"]]
+## A browser tab cannot close itself, so the web build has no «Гарах».
+var menu: Array = MENU.filter(func(m): return m[0] != "quit" or not OS.has_feature("web"))
 const GOLD := Color(1, 0.85, 0.4)
 const DIM := Color(0.7, 0.62, 0.55)
 
@@ -49,9 +51,9 @@ func _build_menu() -> void:
 	row.size = Vector2(320, 14)
 	row.add_theme_constant_override("separation", 18)
 	$UI.add_child(row)
-	for i in MENU.size():
+	for i in menu.size():
 		var b := Button.new()
-		b.text = MENU[i][1]
+		b.text = menu[i][1]
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 8)
@@ -60,7 +62,7 @@ func _build_menu() -> void:
 		b.mouse_entered.connect(func():
 			selected = i
 			_highlight())
-		b.pressed.connect(func(): activate(MENU[i][0]))
+		b.pressed.connect(func(): activate(menu[i][0]))
 		row.add_child(b)
 		items.append(b)
 	_highlight()
@@ -70,7 +72,7 @@ func _highlight() -> void:
 		var c := GOLD if i == selected else DIM
 		for state in ["font_color", "font_hover_color", "font_pressed_color"]:
 			items[i].add_theme_color_override(state, c)
-		items[i].text = ("> %s <" if i == selected else "%s") % MENU[i][1]
+		items[i].text = ("> %s <" if i == selected else "%s") % menu[i][1]
 
 ## Does what menu item `id` says.
 func activate(id: String) -> void:
@@ -96,7 +98,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		selected = (selected + 1) % items.size()
 		_highlight()
 	elif event.is_action_pressed("advance") or event.is_action_pressed("strike"):
-		activate(MENU[selected][0])
+		activate(menu[selected][0])
 	else:
 		return
 	get_viewport().set_input_as_handled()
