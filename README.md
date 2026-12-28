@@ -41,6 +41,11 @@ His spikes burst the sand under him — strike right after. A counter after a pe
 blink toward the new way first). Iset's dash goes twice as far with the wind at her back, half as
 far into it. At half his HP a cyclone wall closes in; outside it she is blown back and hurt.
 
+**Cassian, "the heat meter":** the arena heats up (red tint, heat bar under the vessel meter);
+at full heat standing still burns. His fire lines die down into embers (walking on them heats you
+faster). A dash through a dying flame cools you and gives your next strike +1. Furious, he heals
+standing in his own fire — blow it out (wind push), cover it (sand wall), dash through it, or strike him.
+
 **Every mage keeps all his attacks** (strikes stun him and speed him up, capped). **At half HP:
 phase 2** — new attacks join, one at a time between the old ones, with a short pause after each.
 Sand: sand prison, burrow, shatter. Wind: sudden reversal, twin tornadoes, hurricane rush.

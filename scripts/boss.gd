@@ -90,7 +90,7 @@ func _ready() -> void:
 	prompt.failed.connect(_on_strike_failed)
 	var sprite := get_node_or_null("Sprite") as Sprite2D
 	if sprite:
-		strips = Strips.new(sprite, sheet, ["attack", "tired", "hit", "drained", "blink"])
+		strips = Strips.new(sprite, sheet, ["attack", "tired", "hit", "drained", "blink", "heal"])
 		Fx.fit(sprite)
 	_stars.position = Vector2(0, -24)
 	_stars.z_index = 6
@@ -219,6 +219,13 @@ func _land_point(damage: int, grade: String) -> void:
 		strips.play("hit", 0.35)
 	if is_instance_valid(_striker) and _striker.get("strips"):
 		_striker.strips.play("strike", 0.45)
+	# Cassian's duel: a dash through a dying flame powered up her next strike: +1.
+	if is_instance_valid(_striker) and _striker.get("power_strike_left") != null and _striker.power_strike_left > 0.0:
+		_striker.power_strike_left = 0.0
+		damage += 1
+		var boom := Fx.spawn(get_parent(), "fx_counter_hit.png", 6, global_position + Vector2(0, -8), 0.35, 7)
+		if boom:
+			boom.modulate = Color(1.0, 0.55, 0.3)
 	# Charged ground (lightning duel): a perfect strike / counter from it takes the charge.
 	var charged := false
 	if grade != "good" and is_instance_valid(_striker) and _striker.has_method("take_charge"):

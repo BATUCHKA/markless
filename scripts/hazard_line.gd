@@ -56,6 +56,9 @@ func distance_to_point(pos: Vector2) -> float:
 
 func extinguish() -> void:
 	if can_extinguish:
+		for f in get_tree().get_nodes_in_group("fire_trails"):
+			if f.delay > 0.0 and cells.has(f.cell):
+				f.extinguish()   # blown out: it never dies down into embers
 		queue_free()
 
 func _physics_process(delta: float) -> void:

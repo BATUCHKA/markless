@@ -37,10 +37,10 @@ func _initialize() -> void:
 	player.global_position = arena.cell_center(Vector2i(8, 5))
 	cassian._perform("fire_line")
 	await process_frame
-	TestUtil.check(get_nodes_in_group("hazards").size() == 1, "Cassian lays a fire line toward Iset")
+	TestUtil.check(get_nodes_in_group("hazards").filter(func(n): return n is HazardLine).size() == 1, "Cassian lays a fire line toward Iset")
 	player.use_wind_push()
 	await process_frame
-	TestUtil.check(get_nodes_in_group("hazards").is_empty(), "wind blows out a fire line")
+	TestUtil.check(get_nodes_in_group("hazards").is_empty() and get_nodes_in_group("fire_trails").is_empty(), "wind blows out a fire line (and it leaves no embers)")
 
 	# Fury: at half HP or less he fights harder.
 	TestUtil.check(cassian.max_hp == 15 and not cassian.furious(), "Cassian has 15 HP and starts calm")

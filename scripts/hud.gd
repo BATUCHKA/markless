@@ -9,6 +9,8 @@ var vessel_bar: TextureProgressBar   # Хоосон Сав meter (top left); F w
 var _vessel_icon: TextureRect
 var _vessel_key: Label
 var _t := 0.0
+var heat_bar: TextureProgressBar   # Cassian's duel: the heat (under the vessel meter)
+var _heat_fill: ColorRect
 
 ## Absorbed powers in the bar: icon, key, and the cooldown it reads from the player.
 const POWER_KEYS := {"sand": ["Q", "wall_cooldown_left"], "wind": ["E", "wind_cooldown_left"], "lightning": ["R", "blink_cooldown_left"]}
@@ -85,6 +87,39 @@ func _process(_delta: float) -> void:
 	var glow := 1.0 + 0.35 * sin(_t * 8.0) if full else 1.0
 	_vessel_icon.modulate = Color(glow, glow, glow, 1.0 if full else 0.6)
 	_vessel_key.visible = full
+	_update_heat()
+
+## Cassian's duel: the heat bar under the vessel meter (built when the heat appears).
+func _update_heat() -> void:
+	var meter := HeatMeter.current(get_tree())
+	if meter == null:
+		if heat_bar:
+			heat_bar.visible = false
+		return
+	if heat_bar == null:
+		heat_bar = TextureProgressBar.new()
+		heat_bar.texture_under = Fx.tex("ui_heat_under.png")
+		heat_bar.texture_progress = Fx.tex("ui_heat_fill.png")
+		heat_bar.max_value = 1.0
+		heat_bar.step = 0.0
+		heat_bar.position = Vector2(22, 18)
+		if heat_bar.texture_under == null:   # no art: plain bars
+			heat_bar.size = Vector2(64, 6)
+			var under := ColorRect.new()
+			under.color = Color(0.15, 0.05, 0.03)
+			under.size = Vector2(64, 6)
+			heat_bar.add_child(under)
+			_heat_fill = ColorRect.new()
+			_heat_fill.color = Color(0.95, 0.35, 0.1)
+			_heat_fill.position = Vector2(1, 1)
+			heat_bar.add_child(_heat_fill)
+		add_child(heat_bar)
+	heat_bar.visible = true
+	heat_bar.value = meter.heat
+	if _heat_fill:
+		_heat_fill.size = Vector2(62.0 * meter.heat, 4)
+	var pulse := 1.0 + 0.4 * sin(_t * 12.0) if meter.full() else 1.0
+	heat_bar.modulate = Color(pulse, pulse, pulse)
 
 func set_objective(text: String) -> void:
 	$Objective.text = text

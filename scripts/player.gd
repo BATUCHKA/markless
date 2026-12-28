@@ -57,6 +57,7 @@ var facing := Vector2.DOWN
 var dash_left := 0.0              # seconds of dash remaining
 var dash_cooldown_left := 0.0
 var dash_dir := Vector2.ZERO
+var power_strike_left := 0.0       # Cassian's duel: her next strike +1 (dashed through a dying flame)
 var charge_glow_left := 0.0        # she took the charge of charged ground (lightning duel)
 var _on_charge := 0.0              # seconds standing on charged ground
 var _charged_fx: Sprite2D
@@ -98,6 +99,7 @@ func _physics_process(delta: float) -> void:
 	_stars.visible = _reel_left > 0.0
 	_stride_left = maxf(_stride_left - delta, 0.0)
 	_charged_ground(delta)
+	power_strike_left = maxf(power_strike_left - delta, 0.0)
 	if mouse_aim:
 		_aim_point = get_global_mouse_position()   # the camera moves: keep the cursor's world spot fresh
 		queue_redraw()
