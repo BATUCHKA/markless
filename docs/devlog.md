@@ -93,3 +93,22 @@ A separate reviewer read the whole branch. No crashes or dead ends, but real bug
 - **Bug in my own test runner:** a test that ran longer than the frame limit just stopped
   silently and counted as passed. Now every test prints DONE at the end, and `run.sh` fails if
   DONE is missing. Full suite: 125 checks, 9 files, all passing.
+
+## 2026-12-11 — Redesign: elemental duels
+- Playing the three trials, they felt lame: luring imps, sneaking past hunters and kicking flasks
+  were three separate tricks with no growth. New direction (Avatar-like): **every trial is a duel
+  against one element-wielding noble — sand, wind, then Cassian's fire — and each win lets Iset
+  absorb that power.** That makes the "Empty Vessel" legend something the player feels, not only hears.
+- She still has no weapon. She strikes the **points where a noble's tamga power flows** (Ibra
+  taught her). A strike is a short **key test**: random J/K/L/I keys, slow motion, 1 → 2 → 3 keys,
+  1.0 / 0.8 / 0.6 s per key. Right: the point closes and blocks one attack. Wrong: −1 heart.
+- Absorbed powers give **chances, never the win**: the sand wall blocks shots and wind (a gust
+  into the wall stuns the wind noble); the wind push blows fireballs back (stunning Cassian) and
+  fire lines out. Closing a point is always the key test.
+- Cassian does not absorb in his duel: his blocked fire bursts out of him — that is the existing
+  finale's explosion and firestorm, so the finale stayed unchanged.
+- Removed: imps, hunters, stones, levers, gates, flasks and both old trial maps.
+- Design: `docs/superpowers/specs/2026-12-11-elemental-duels-design.md`. Plan (10 tasks, each test
+  first): `docs/superpowers/plans/2026-12-11-elemental-duels.md`.
+- Still to do by the author: dialogue for the duels and camps (placeholders marked
+  `TODO(author)`), names and art for the two new nobles.

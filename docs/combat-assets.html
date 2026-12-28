@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markless · Combat sprites</title>
+<style>
+body{background:#181319;color:#ffdf99;font:16px monospace;margin:5vw auto;width:min(94%,900px)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+section{background:#30232a;text-align:center;padding:12px;border:1px solid #684436}
+canvas{image-rendering:pixelated;width:100%;max-width:400px}
+small{color:#e5b37d}button{float:right;background:#ffdf99;color:#301e15;padding:8px 16px;cursor:pointer}
+</style>
+<button>Pause</button><h1>Markless</h1>
+<main></main>
+<script>
+const button=document.querySelector('button')
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+function toggle(){button.textContent=paused?'Play':'Pause'}
+button.onclick=()=>{paused=!paused;toggle()}
+toggle()
+function panel(title,note,names,render){
+ const section=document.createElement('section')
+ section.innerHTML='<b>'+title+'</b><br><canvas width="136" height="88"></canvas><br><small>'+note+'</small>'
+ document.querySelector('main').append(section)
+ const ctx=section.querySelector('canvas').getContext('2d')
+ const images=names.map(name=>{
+  const img=new Image()
+  img.src='../assets/dungeon/'+name+'.png'
+  return img
+ })
+ function draw(index,count=1,frame=0,y=44){
+  const img=images[index],w=img.width/count,h=img.height
+  ctx.drawImage(img,w*frame,0,w,h,68-w/2,y-h/2,w,h)
+ }
+ let time=1240,last=performance.now()
+ function animate(now){
+  if(!paused) time+=now-last
+  last=now
+  ctx.clearRect(0,0,136,88)
+  render(draw,time%1800,ctx)
+  requestAnimationFrame(animate)
+ }
+ Promise.all(images.map(i=>i.decode())).then(()=>requestAnimationFrame(animate))
+}
+panel('Perfect dodge','6 frames · 40 × 40',['fx_perfect_dodge'],(draw,t)=>draw(0,6,Math.floor(t%900/150)))
+panel('Counter hit','6 frames · 40 × 40',['fx_counter_hit'],(draw,t)=>draw(0,6,Math.floor(t%900/150)))
+panel('Timed strike','48 × 48 · perfect on frame 7 of 9',['ui_strike_target','ui_strike_ring'],(draw,t)=>{
+ draw(0);draw(1,9,Math.floor(t/200))
+})
+panel('Хоосон Сав','8 frames each · charge and release',['fx_vessel_charge','fx_vessel_release'],(draw,t)=>{
+ if(t<1000)draw(0,8,Math.floor(t/125))
+ else draw(1,8,Math.floor((t-1000)/100))
+})
+panel('Vessel meter','32 × 32 icon · 64 × 8 meter',['ui_skill_vessel','ui_vessel_under','ui_vessel_fill'],(draw,t,ctx)=>{
+ draw(0,1,0,33);draw(1,1,0,62)
+ ctx.save();ctx.beginPath();ctx.rect(36,58,3+6*Math.min(10,Math.floor(t/145)),8);ctx.clip();draw(2,1,0,62);ctx.restore()
+})
+</script>

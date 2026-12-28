@@ -6,7 +6,11 @@ so we: 1) flood-fill the light checkerboard from the edges -> transparent,
         3) shrink every frame by the SAME scale, stand it on the bottom row, centre it,
         4) cut colours down to a small palette so it looks like crisp pixel art again.
 
-Usage: python3 tools/slice_sheet.py "<sheet.png>" assets/dungeon
+Usage: python3 tools/slice_sheet.py "<sheet.png>" assets/dungeon [--scale N]
+
+--scale N (default 1): cut every strip at N times the resolution (frames N times as wide and tall,
+the source shrunk N times less, about 32 colours instead of 24 when N > 1). The game then draws
+the sprites at scale 1/N so they keep their on-screen size. N=1 gives exactly the old output.
 Needs: pip install pillow numpy scipy
 """
 import sys
@@ -19,7 +23,8 @@ from scipy import ndimage
 SCALE = 0.27          # one scale for every character, so they keep their sizes relative to each other
 FRAME_W = 24          # wider than the old 16 so capes are not cut off
 CHAR_AREA_RIGHT = 625 # characters live in x < 625 of the sheet
-COLOURS = 24          # colours per character strip
+COLOURS = 24          # colours per character strip (at --scale 1)
+COLOURS_HI = 32       # colours per character strip at --scale 2 and up (more pixels, more shades)
 OUTLINE = (42, 26, 20) # #2a1a14, the style guide's outline colour
 
 # Row order on the sheet, top to bottom: (file name, frame height)
@@ -68,12 +73,12 @@ def frames_in_row(fg: np.ndarray) -> list:
     return spans
 
 
-def shrink(rgba: np.ndarray) -> Image.Image:
+def shrink(rgba: np.ndarray, scale: float = SCALE) -> Image.Image:
     """Box-shrink with premultiplied alpha (no light halo), then hard alpha edges."""
     img = rgba.astype(float)
     img[..., :3] *= img[..., 3:4] / 255.0
-    w = max(1, round(img.shape[1] * SCALE))
-    h = max(1, round(img.shape[0] * SCALE))
+    w = max(1, round(img.shape[1] * scale))
+    h = max(1, round(img.shape[0] * scale))
     chans = [np.array(Image.fromarray(img[..., c].astype(np.float32)).resize((w, h), Image.BOX))
              for c in range(4)]
     out = np.stack(chans, 2)
@@ -84,7 +89,14 @@ def shrink(rgba: np.ndarray) -> Image.Image:
 
 
 def main() -> None:
-    sheet, out_dir = sys.argv[1], Path(sys.argv[2])
+    args = sys.argv[1:]
+    n = 1
+    if "--scale" in args:
+        i = args.index("--scale")
+        n = int(args[i + 1])
+        del args[i:i + 2]
+    sheet, out_dir = args[0], Path(args[1])
+    frame_w, colours = FRAME_W * n, (COLOURS if n == 1 else COLOURS_HI)
     rgb = np.array(Image.open(sheet).convert("RGB"))
     fg = ~background_mask(rgb)
     rgba = np.dstack([rgb, np.where(fg, 255, 0).astype(np.uint8)])
@@ -96,22 +108,23 @@ def main() -> None:
 
     strips = []
     for (y0, y1), (name, fh) in zip(bands, ROWS):
-        strip = Image.new("RGBA", (FRAME_W * 8, fh))
+        fh *= n
+        strip = Image.new("RGBA", (frame_w * 8, fh))
         for i, (x0, x1) in enumerate(frames_in_row(area[y0:y1])):
             ys, xs = np.nonzero(fg[y0:y1, x0:x1])
             crop = rgba[y0 + ys.min(): y0 + ys.max() + 1, x0 + xs.min(): x0 + xs.max() + 1]
-            small = shrink(crop)
-            if small.width > FRAME_W or small.height > fh:
-                print(f"  warning: {name} frame {i} is {small.size}, frame is {FRAME_W}x{fh} (cropped)")
-            px = i * FRAME_W + (FRAME_W - small.width) // 2
-            strip.alpha_composite(small, (max(px, i * FRAME_W), max(fh - small.height, 0)))
+            small = shrink(crop, SCALE * n)
+            if small.width > frame_w or small.height > fh:
+                print(f"  warning: {name} frame {i} is {small.size}, frame is {frame_w}x{fh} (cropped)")
+            px = i * frame_w + (frame_w - small.width) // 2
+            strip.alpha_composite(small, (max(px, i * frame_w), max(fh - small.height, 0)))
         strips.append((name, strip))
 
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, s in strips:
         s = outline(s)
         # Few colours per character -> crisp pixel colours (each keeps its own blues/reds/golds).
-        q = s.convert("RGB").quantize(COLOURS, method=Image.Quantize.FASTOCTREE,
+        q = s.convert("RGB").quantize(colours, method=Image.Quantize.FASTOCTREE,
                                       dither=Image.Dither.NONE).convert("RGBA")
         q.putalpha(s.getchannel("A"))
         q.save(out_dir / f"{name}.png")

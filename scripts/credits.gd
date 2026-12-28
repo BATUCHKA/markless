@@ -11,14 +11,17 @@ func _ready() -> void:
 	$Text.text = "\n".join([
 		"ТАМГАГҮЙ", "",
 		"Бүтээсэн", AUTHOR, "",
-		"Санаа, түүх, дизайн, код", AUTHOR, "",
+		"Санаа, зохиол, дизайн, код", AUTHOR, "",
 		"Зураг", "0x72 - DungeonTileset II", "(CC0)", "",
-		"Хөгжим, дуу", "Pixel-boy & AAA", "Ninja Adventure (CC0)", "",
+		"Хөгжим", "Spring Spring, polygondan, Eldritch Grim,", "sorth, emmama, haeldb, yd (CC0)",
+		"\"Arabesque\" - brainiac256 (CC BY 3.0)", "",
+		"Дууны эффект", "Kenney, rubberduck, qubodup, artisticdude,", "remaxim, AuraVoice, fvcalderan, zuvizu (CC0)",
+		"Олны алга ташилт - Gregor Quendel (CC BY 4.0)", "",
 		"Фонт", "Press Start 2P - CodeMan38", "(OFL)", "",
 		"Хөдөлгүүр", "Godot 4", "",
 		"Санаа авсан", "Black Clover, Avatar,", "Dune, The Hunger Games", "",
 		"", "Тоглосонд баярлалаа!", "", "",
-		"SPACE: эхлэл рүү буцах",
+		"SPACE: үндсэн цэс рүү буцах",
 	])
 
 func _process(delta: float) -> void:
