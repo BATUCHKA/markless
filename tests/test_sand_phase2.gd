@@ -90,6 +90,8 @@ func _initialize() -> void:
 	boss.window_left = 0.0
 
 	# Shatter: eight shards, the armour bursts, he stands open.
+	boss.global_position = boss.home   # the open middle: no shard dies on a wall at once
+	player.global_position = boss.home + Vector2(0, 60)
 	Quicksand.spawn(trial, boss.global_position)
 	await process_frame
 	TestUtil.check(boss.is_armoured(), "armoured on his sand before the shatter")

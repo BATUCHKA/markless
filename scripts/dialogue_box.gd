@@ -51,7 +51,7 @@ func _show_line() -> void:
 	var path: String = Cast.PORTRAITS.get(who, "")
 	portrait.texture = load(path) if path != "" else null
 	# narration uses the whole width; a speaker leaves room for the portrait
-	text_label.offset_left = 43.0 if path != "" else 8.0
+	text_label.offset_left = 48.0 if path != "" else 10.0
 	speaker_changed.emit(who)
 	text_label.text = line["text"]
 	shown_chars = 0.0
